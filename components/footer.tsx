@@ -6,6 +6,7 @@ import { ArrowUp, Mail, CirclePlay } from "lucide-react";
 import { site, whatsappLink, withWhatsAppMessage } from "@/data/site";
 import { useLanguage } from "@/components/language-provider";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
+import { InstagramIcon, XIcon } from "@/components/social-icons";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { NewsletterForm } from "@/components/newsletter-form";
 import {
@@ -83,7 +84,7 @@ export function Footer() {
                 <span className="sr-only">YouTube</span>
               </a>
               <a
-                href="https://www.tiktok.com/@Brakmasraofficial"
+                href={site.profiles.tiktok}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="TikTok"
@@ -91,6 +92,34 @@ export function Footer() {
                 className="footer-tiktok"
               >
                 TikTok
+              </a>
+              <a
+                href={site.profiles.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+                title={t.footerInstagramTitle}
+              >
+                <InstagramIcon />
+              </a>
+              <a
+                href={site.profiles.x}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="X"
+                title={t.footerXTitle}
+              >
+                <XIcon />
+              </a>
+              <a
+                href={site.profiles.whatsappChannel}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={t.footerWaChannelTitle}
+                className="footer-tiktok footer-wa-channel"
+              >
+                <WhatsAppIcon />
+                {t.footerWaChannel}
               </a>
               {whatsappLink && (
                 <a

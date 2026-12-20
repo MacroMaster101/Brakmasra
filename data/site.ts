@@ -7,6 +7,13 @@ export const site = {
   summary: "Dark apparel and accessories from BRAKMASRA, released in limited, verified drops.",
   /** Public customer-support inbox (Spacemail). */
   supportEmail: "support@brakmasra.com",
+  /** Official profiles, as given by the owner. */
+  profiles: {
+    tiktok: "https://www.tiktok.com/@Brakmasraofficial",
+    instagram: "https://www.instagram.com/brakmasra",
+    x: "https://x.com/brakmasra",
+    whatsappChannel: "https://www.whatsapp.com/channel/0029VbA11L9JP21D20OSQG2D",
+  },
 };
 
 export type SocialLink = { label: string; handle: string; href: string };
@@ -14,6 +21,7 @@ export type SocialLink = { label: string; handle: string; href: string };
 export function buildSocialLinks(env: Record<string, string | undefined>): SocialLink[] {
   return [
     { label: "TikTok", handle: "@Brakmasraofficial", href: env.NEXT_PUBLIC_TIKTOK_URL },
+    { label: "Instagram", handle: "@brakmasra", href: env.NEXT_PUBLIC_INSTAGRAM_URL },
     { label: "Facebook", handle: "@Brakmasra", href: env.NEXT_PUBLIC_FACEBOOK_URL },
     { label: "X", handle: "@Brakmasra", href: env.NEXT_PUBLIC_X_URL },
   ].filter((item): item is SocialLink => Boolean(item.href));
@@ -22,6 +30,7 @@ export function buildSocialLinks(env: Record<string, string | undefined>): Socia
 // Literal process.env reads so Next.js can inline the public values.
 export const socialLinks = buildSocialLinks({
   NEXT_PUBLIC_TIKTOK_URL: process.env.NEXT_PUBLIC_TIKTOK_URL,
+  NEXT_PUBLIC_INSTAGRAM_URL: process.env.NEXT_PUBLIC_INSTAGRAM_URL,
   NEXT_PUBLIC_FACEBOOK_URL: process.env.NEXT_PUBLIC_FACEBOOK_URL,
   NEXT_PUBLIC_X_URL: process.env.NEXT_PUBLIC_X_URL,
 });

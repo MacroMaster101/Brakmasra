@@ -672,6 +672,10 @@ const en = {
   footerEmblemAlt: "BRAKMASRA emblem",
   footerChannelTitle: "Watch the official BRAKMASRA channel",
   footerTikTokTitle: "Follow BRAKMASRA on TikTok",
+  footerInstagramTitle: "Follow BRAKMASRA on Instagram",
+  footerXTitle: "Follow BRAKMASRA on X",
+  footerWaChannel: "Channel",
+  footerWaChannelTitle: "Follow the BRAKMASRA WhatsApp channel",
 
   // Home Page
   homeHeroEyebrow: "The official BRAKMASRA store",
@@ -1744,6 +1748,10 @@ const si: TranslationDictionary = {
   footerEmblemAlt: "BRAKMASRA ලාංඡනය",
   footerChannelTitle: "BRAKMASRA නිල නාලිකාව නරඹන්න",
   footerTikTokTitle: "TikTok හි BRAKMASRA අනුගමනය කරන්න",
+  footerInstagramTitle: "Instagram හි BRAKMASRA අනුගමනය කරන්න",
+  footerXTitle: "X හි BRAKMASRA අනුගමනය කරන්න",
+  footerWaChannel: "චැනලය",
+  footerWaChannelTitle: "BRAKMASRA WhatsApp චැනලය අනුගමනය කරන්න",
 
   // Home Page
   homeHeroEyebrow: "නිල BRAKMASRA සාප්පුව",

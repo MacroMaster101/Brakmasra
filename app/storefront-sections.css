@@ -98,6 +98,8 @@
 }
 .fashion-footer .footer-social a:hover { background: var(--accent); border-color: var(--accent); }
 .fashion-footer .footer-social .footer-tiktok { padding-inline: 18px; }
+.fashion-footer .footer-social .footer-wa-channel { display: inline-flex; align-items: center; gap: 8px; }
+.fashion-footer .footer-social .footer-wa-channel svg { width: 18px; height: 18px; }
 .fashion-footer .footer-social svg { width: 20px; height: 20px; }
 .fashion-footer .footer-col a { width: fit-content; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 0.3s, color 0.2s; }
 .fashion-footer .footer-col a:hover { background-size: 100% 1px; color: var(--text); }

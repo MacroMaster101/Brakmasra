@@ -675,7 +675,6 @@ const en = {
   footerTikTokTitle: "Follow BRAKMASRA on TikTok",
   footerInstagramTitle: "Follow BRAKMASRA on Instagram",
   footerXTitle: "Follow BRAKMASRA on X",
-  footerWaChannel: "Channel",
   footerWaChannelTitle: "Follow the BRAKMASRA WhatsApp channel",
 
   // Home Page
@@ -1752,7 +1751,6 @@ const si: TranslationDictionary = {
   footerTikTokTitle: "TikTok හි BRAKMASRA අනුගමනය කරන්න",
   footerInstagramTitle: "Instagram හි BRAKMASRA අනුගමනය කරන්න",
   footerXTitle: "X හි BRAKMASRA අනුගමනය කරන්න",
-  footerWaChannel: "චැනලය",
   footerWaChannelTitle: "BRAKMASRA WhatsApp චැනලය අනුගමනය කරන්න",
 
   // Home Page

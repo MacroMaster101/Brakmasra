@@ -1795,6 +1795,7 @@ html[lang="si"] .store-nav-row > a {
     align-items: flex-start;
   }
   .fashion-footer .footer-intro p {
+    margin-inline: 0;
     text-align: left;
   }
   .fashion-footer .footer-col {

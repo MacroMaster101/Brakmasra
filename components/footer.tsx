@@ -2,11 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUp, Mail, CirclePlay } from "lucide-react";
-import { site, whatsappLink, withWhatsAppMessage } from "@/data/site";
+import { ArrowUp, Mail } from "lucide-react";
+import { site } from "@/data/site";
 import { useLanguage } from "@/components/language-provider";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
-import { InstagramIcon, XIcon } from "@/components/social-icons";
+import { InstagramIcon, TikTokIcon, XIcon } from "@/components/social-icons";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { NewsletterForm } from "@/components/newsletter-form";
 import {
@@ -19,8 +19,28 @@ function scrollToTop() {
   window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
 }
 
+/** YouTube glyph (Simple Icons). Kept here: the footer is the one place the channel is linked. */
+function YouTubeIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814ZM9.545 15.568V8.432L15.818 12l-6.273 3.568Z"
+      />
+    </svg>
+  );
+}
+
 export function Footer() {
   const { t } = useLanguage();
+  // The WhatsApp chat lives in the floating button on every page, so the footer links the channel.
+  const socials = [
+    { href: "https://www.youtube.com/@Brakmasra", label: "YouTube", title: t.footerChannelTitle, Icon: YouTubeIcon },
+    { href: site.profiles.tiktok, label: "TikTok", title: t.footerTikTokTitle, Icon: TikTokIcon },
+    { href: site.profiles.instagram, label: "Instagram", title: t.footerInstagramTitle, Icon: InstagramIcon },
+    { href: site.profiles.x, label: "X", title: t.footerXTitle, Icon: XIcon },
+    { href: site.profiles.whatsappChannel, label: t.footerWaChannelTitle, title: t.footerWaChannelTitle, Icon: WhatsAppIcon },
+  ];
   const columns = [
     {
       title: t.storeInformation,
@@ -73,64 +93,11 @@ export function Footer() {
               <span>{site.supportEmail}</span>
             </a>
             <div className="footer-social">
-              <a
-                href="https://www.youtube.com/@Brakmasra"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="YouTube"
-                title={t.footerChannelTitle}
-              >
-                <CirclePlay />
-                <span className="sr-only">YouTube</span>
-              </a>
-              <a
-                href={site.profiles.tiktok}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="TikTok"
-                title={t.footerTikTokTitle}
-                className="footer-tiktok"
-              >
-                TikTok
-              </a>
-              <a
-                href={site.profiles.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram"
-                title={t.footerInstagramTitle}
-              >
-                <InstagramIcon />
-              </a>
-              <a
-                href={site.profiles.x}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="X"
-                title={t.footerXTitle}
-              >
-                <XIcon />
-              </a>
-              <a
-                href={site.profiles.whatsappChannel}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={t.footerWaChannelTitle}
-                className="footer-tiktok footer-wa-channel"
-              >
-                <WhatsAppIcon />
-                {t.footerWaChannel}
-              </a>
-              {whatsappLink && (
-                <a
-                  href={withWhatsAppMessage(whatsappLink, t.whatsappMessage)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={t.whatsappLabel}
-                >
-                  <WhatsAppIcon />
+              {socials.map(({ href, label, title, Icon }) => (
+                <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={title}>
+                  <Icon />
                 </a>
-              )}
+              ))}
             </div>
           </div>
           {columns.map((column) => (

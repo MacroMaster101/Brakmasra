@@ -96,6 +96,10 @@
   :root[data-event="christmas"] .campaign-stage { background-position: 0 0, 0 0, calc(50% + var(--drift-x, 0) * 14px) calc(50% + var(--drift-y, 0) * 8px); }
   :root[data-event="christmas"] .storefront-header .brand:hover span::before { animation: event-hat 0.7s ease-in-out; }
 }
+/* Tablet: the hero scene sits under the header, so only drift it sideways. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) and (max-width: 991px) {
+  :root[data-event="christmas"] .campaign-stage { background-position: 0 0, 0 0, calc(50% + var(--drift-x, 0) * 14px) 0; }
+}
 @keyframes event-hat {
   25% { transform: rotate(-30deg) translateY(-5px); }
   60% { transform: rotate(-6deg); }

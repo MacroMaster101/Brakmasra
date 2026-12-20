@@ -26,27 +26,73 @@ export async function controlRoomLimit(scope: string, limit: number, windowMs: n
   return rateLimit(`control:${scope}:${clientAddress(await headers())}:${viewerKey}`, limit, windowMs);
 }
 
-/** Records who changed what. A failed insert is logged but never blocks the change. */
-export async function audit(
+type AuditUpdate = { entityId?: string; metadata?: Record<string, unknown> };
+
+/**
+ * Makes one change and records it. The entry is written before `work` runs, so
+ * a change that can't be recorded is never made. It then becomes "done", or
+ * "failed" when `work` returns an error. If `work` throws, nobody knows whether
+ * the change went through, so the entry stays "started" for a person to check;
+ * the Control Room's activity list marks those.
+ *
+ * Changes that are a single database function write their entry inside it instead.
+ */
+export async function audited<T extends { status: string; message: string }>(
   viewer: Pick<Member, "id" | "email">,
   action: string,
   entityType: string,
   entityId: string,
-  metadata: Record<string, unknown> = {},
-) {
+  metadata: Record<string, unknown>,
+  work: (note: (update: AuditUpdate) => void) => Promise<T>,
+): Promise<T | { status: "error"; message: string }> {
+  const notRecorded = { status: "error" as const, message: "This change could not be recorded, so it was not made. Please try again." };
   const supabase = getSupabaseServerClient();
-  if (!supabase) return;
+  if (!supabase) return notRecorded;
+
+  // actor_id points at a legacy table, not auth users, so the actor goes in metadata.
+  const entry = {
+    entity_id: entityId,
+    metadata: { actor_id: viewer.id, actor_email: viewer.email, ...metadata },
+  };
+  let logId: number;
   try {
-    // actor_id points at a legacy table, not auth users, so the actor goes in metadata.
-    const { error } = await supabase.from("admin_audit_logs").insert({
-      actor_id: null,
-      action,
-      entity_type: entityType,
-      entity_id: entityId,
-      metadata: { actor_id: viewer.id, actor_email: viewer.email, ...metadata },
-    });
-    if (error) console.error(`Control Room audit log insert failed for ${action}`);
+    const { data, error } = await supabase
+      .from("admin_audit_logs")
+      .insert({ actor_id: null, action, entity_type: entityType, outcome: "started", ...entry })
+      .select("id")
+      .single();
+    if (error || !data) throw new Error("not recorded");
+    logId = Number(data.id);
   } catch {
-    console.error(`Control Room audit log insert failed for ${action}`);
+    console.error(`Control Room audit entry could not be written for ${action}; nothing was changed`);
+    return notRecorded;
   }
+
+  let result: T;
+  try {
+    result = await work((update) => {
+      if (update.entityId) entry.entity_id = update.entityId;
+      if (update.metadata) Object.assign(entry.metadata, update.metadata);
+    });
+  } catch (error) {
+    console.error(`Control Room change ${action} ended without an answer; audit entry ${logId} needs a check`);
+    throw error;
+  }
+
+  try {
+    const { error } = await supabase
+      .from("admin_audit_logs")
+      .update({ outcome: result.status === "success" ? "done" : "failed", ...entry })
+      .eq("id", logId);
+    if (error) throw new Error("not updated");
+  } catch {
+    console.error(`Control Room audit entry ${logId} for ${action} could not be completed`);
+  }
+  return result;
+}
+
+/** For a database error: refused changes return `reply`; no answer at all throws, so the entry stays open. */
+export function refused<T>(error: { code?: string }, reply: T): T {
+  if (!error.code) throw new Error("The database did not answer.");
+  return reply;
 }

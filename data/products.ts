@@ -38,13 +38,32 @@ type TeeDetails = Pick<Product, "id" | "slug" | "name" | "description"> & {
   siDescription: string;
 };
 
+/** The tees shown on the woman. The front photo must show the same person as the back. */
+const WOMAN_MODEL = new Set(["look-for-the-light-tee", "paradise-lost-tee", "naga-guard-tee", "ruthless-tee"]);
+
+/** The studio pictures lead, back then front. The merchant's photos follow: worn, on the hanger, and the sleeve logos. */
+export function teeGallery(slug: string, shirt: "black" | "white") {
+  const name = slug.replace(/-tee$/, "");
+  return [
+    `/images/models/${name}.webp`,
+    `/images/models/front-${WOMAN_MODEL.has(slug) ? "woman" : "man"}-${shirt}.webp`,
+    `/images/worn/${name}.webp`,
+    `/images/worn/front-${shirt}.webp`,
+    `/images/hanger/${name}.webp`,
+    `/images/hanger/front-${shirt}.webp`,
+    `/images/hanger/sleeve-${shirt}.webp`,
+  ];
+}
+
 /** Every graphic tee shares its price, sizing, fabric, care, and stock. */
 function tee({ color, siDescription, ...details }: TeeDetails): Product {
   return {
     ...details,
-    price: 690000,
+    // The regular price. Sales are set in the Control Room and live only in the database.
+    price: 250000,
     currency: "LKR",
-    images: [`/images/models/${details.slug.replace(/-tee$/, "")}.webp`, `/images/products/${details.slug}.webp`],
+    // The artwork is printed on the back, so the back leads and the plain front follows.
+    images: teeGallery(details.slug, color === "White" ? "white" : "black"),
     sizes: ["S", "M", "L", "XL", "2XL"],
     colors: [color],
     fabric: "Cotton jersey",

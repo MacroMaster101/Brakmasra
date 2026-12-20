@@ -901,3 +901,8 @@ html[lang="si"] .auth-page .auth-shell.is-compact .auth-heading h1 {
     gap: 12px;
   }
 }
+
+/* Phones hide the intro text, but the code step must say which inbox to open. */
+@media (max-width: 767px) {
+  .auth-main .auth-page .auth-shell .reset-code-step .auth-heading p { display: block; }
+}

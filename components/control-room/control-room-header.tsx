@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import {
+  CalendarDays,
   ChevronDown,
   ExternalLink,
   ArrowUpRight,
@@ -41,6 +42,7 @@ const tabs: Record<ControlRoomSection, { label: TextKey; icon: LucideIcon }> = {
   messages: { label: "crTabMessages", icon: Inbox },
   subscribers: { label: "crTabSubscribers", icon: Mail },
   team: { label: "crTabTeam", icon: Users },
+  events: { label: "crTabEvents", icon: CalendarDays },
   content: { label: "crTabContent", icon: FilePenLine },
   site: { label: "crTabSite", icon: ServerCog },
 };
@@ -50,7 +52,7 @@ const groups: { label: TextKey | null; sections: ControlRoomSection[] }[] = [
   { label: null, sections: ["overview"] },
   { label: "crNavShop", sections: ["products", "collections", "discounts", "orders"] },
   { label: "crNavPeople", sections: ["messages", "subscribers", "team"] },
-  { label: "crNavSystem", sections: ["content", "site"] },
+  { label: "crNavSystem", sections: ["events", "content", "site"] },
 ];
 
 type ControlRoomHeaderProps = {

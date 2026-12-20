@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { audit, controlRoomLimit, viewerWith } from "@/app/admin/action-helpers";
+import { audited, controlRoomLimit, refused, viewerWith } from "@/app/admin/action-helpers";
 import { firstIssue, formText } from "@/lib/account-validation";
 import { findAccountByEmail, getAccountById, type AccountSummary } from "@/lib/control-room";
 import {
@@ -34,6 +34,8 @@ const notAvailable: ControlRoomActionState = { status: "error", message: "This a
 const demoSaved: ControlRoomActionState = { status: "success", message: "Preview mode. Changes are not saved." };
 const tooManyAttempts: ControlRoomActionState = { status: "error", message: "Too many attempts. Wait a few minutes and try again." };
 const notConfigured: ControlRoomActionState = { status: "error", message: "Control Room data is not connected yet." };
+const messageNotSaved: ControlRoomActionState = { status: "error", message: "The message could not be updated. Please try again." };
+const roleMoved = "Someone else just changed this person's role. Check it, then make your change again.";
 const roleNotSaved: ControlRoomActionState = { status: "error", message: "The role could not be updated. Please try again." };
 
 export async function updateMessageStatusAction(
@@ -54,31 +56,31 @@ export async function updateMessageStatusAction(
   if (!supabase) return notConfigured;
 
   const { id, status } = parsed.data;
-  let previous: string;
   try {
     const { data: current, error: readError } = await supabase
       .from("contact_messages")
       .select("status")
       .eq("id", id)
       .maybeSingle();
-    if (readError) return { status: "error", message: "The message could not be updated. Please try again." };
+    if (readError) return messageNotSaved;
     if (!current) return { status: "error", message: "That message no longer exists." };
-    previous = String(current.status);
-    if (previous === status) return { status: "success", message: "Message status updated." };
+    const previous = String(current.status);
+    const saved: ControlRoomActionState = { status: "success", message: "Message status updated." };
+    if (previous === status) return saved;
 
-    const { error } = await supabase.from("contact_messages").update({ status }).eq("id", id);
-    if (error) return { status: "error", message: "The message could not be updated. Please try again." };
+    const result = await audited(viewer, "message.status", "contact_message", id, { from: previous, to: status }, async () => {
+      // Only from the status that was read, so the recorded "from" is always true.
+      const { data, error } = await supabase.from("contact_messages")
+        .update({ status }).eq("id", id).eq("status", previous).select("id").maybeSingle();
+      if (error) return refused(error, messageNotSaved);
+      return data ? saved : messageNotSaved;
+    });
+    revalidatePath("/admin/messages");
+    revalidatePath("/admin");
+    return result;
   } catch {
-    return { status: "error", message: "The message could not be updated. Please try again." };
+    return messageNotSaved;
   }
-
-  await audit(viewer, "message.status", "contact_message", id, {
-    from: previous,
-    to: status,
-  });
-  revalidatePath("/admin/messages");
-  revalidatePath("/admin");
-  return { status: "success", message: "Message status updated." };
 }
 
 export async function findMemberAction(
@@ -116,7 +118,7 @@ export async function changeRoleAction(
   if (!viewer) return notAvailable;
   if (authDemoMode) return demoSaved;
 
-  const parsed = changeRoleSchema.safeParse({ userId: formText(formData.get("userId")), role: formText(formData.get("role")) });
+  const parsed = changeRoleSchema.safeParse({ userId: formText(formData.get("userId")), role: formText(formData.get("role")), currentRole: formText(formData.get("currentRole")) });
   if (!parsed.success) return { status: "error", message: firstIssue(parsed) };
   if (parsed.data.userId === viewer.id) return { status: "error", message: "You can't change your own role." };
 
@@ -136,21 +138,34 @@ export async function changeRoleAction(
     const next = { ...target, role };
     return { ...next, choices: roleChoicesFor(viewer, next) };
   };
+  if (target.role !== roleFromChoice(parsed.data.currentRole)) {
+    // Returning the account shows the form with the role as it is now.
+    return { status: "error", message: roleMoved, account: account(target.role) };
+  }
   if (target.role === requested) return { status: "success", message: "They already have that role.", account: account(requested) };
 
+  // The checks above read two accounts at slightly different times. The database
+  // locks both, checks again, and writes the role and its audit entry together.
+  let outcome: string;
   try {
-    // Only app_metadata.role changes; Supabase merges the other app_metadata keys.
-    const { error } = await supabase.auth.admin.updateUserById(target.id, { app_metadata: { role: requested } });
-    if (error) return roleNotSaved;
+    const { data, error } = await supabase.rpc("admin_change_role", {
+      p_actor: viewer.id,
+      p_target: target.id,
+      p_expected: target.role,
+      p_role: requested,
+    });
+    if (error || !data) return roleNotSaved;
+    outcome = String(data.outcome);
   } catch {
     return roleNotSaved;
   }
+  if (outcome === "stale" || outcome === "same") {
+    revalidatePath("/admin/team");
+    return { status: "error", message: roleMoved };
+  }
+  if (outcome === "forbidden") return { status: "error", message: "That role change is not allowed." };
+  if (outcome !== "changed") return roleNotSaved;
 
-  await audit(viewer, "role.change", "user", target.id, {
-    target_email: target.email,
-    from: target.role,
-    to: requested,
-  });
   revalidatePath("/admin/team");
   revalidatePath("/admin");
   return { status: "success", message: "Role updated. It applies on their next page load.", account: account(requested) };
@@ -173,17 +188,18 @@ export async function deleteMessageAction(
   const supabase = getSupabaseServerClient();
   if (!supabase) return notConfigured;
 
+  const notDeleted: ControlRoomActionState = { status: "error", message: "The message could not be deleted. Please try again." };
   try {
-    const { error } = await supabase.from("contact_messages").delete().eq("id", parsed.data.id);
-    if (error) return { status: "error", message: "The message could not be deleted. Please try again." };
+    const result = await audited<ControlRoomActionState>(viewer, "message.delete", "contact_message", parsed.data.id, {}, async () => {
+      const { error } = await supabase.from("contact_messages").delete().eq("id", parsed.data.id);
+      return error ? refused(error, notDeleted) : { status: "success", message: "Message deleted." };
+    });
+    revalidatePath("/admin/messages");
+    revalidatePath("/admin");
+    return result;
   } catch {
-    return { status: "error", message: "The message could not be deleted. Please try again." };
+    return notDeleted;
   }
-
-  await audit(viewer, "message.delete", "contact_message", parsed.data.id);
-  revalidatePath("/admin/messages");
-  revalidatePath("/admin");
-  return { status: "success", message: "Message deleted." };
 }
 
 export async function deleteSubscriberAction(
@@ -194,7 +210,9 @@ export async function deleteSubscriberAction(
   if (!viewer) return notAvailable;
   if (authDemoMode) return demoSaved;
 
-  const parsed = idSchema.safeParse({ id: formText(formData.get("id")) });
+  // From the list by ID, or by address when someone asks to be taken off.
+  const email = formText(formData.get("email"));
+  const parsed = email ? findMemberSchema.safeParse({ email }) : idSchema.safeParse({ id: formText(formData.get("id")) });
   if (!parsed.success) return { status: "error", message: firstIssue(parsed) };
 
   const attempt = await controlRoomLimit("subscriber-delete", 60, 10 * 60_000, viewer.id);
@@ -203,16 +221,24 @@ export async function deleteSubscriberAction(
   const supabase = getSupabaseServerClient();
   if (!supabase) return notConfigured;
 
+  const notRemoved: ControlRoomActionState = { status: "error", message: "The subscriber could not be removed. Please try again." };
   try {
-    const { error } = await supabase.from("newsletter_subscribers").delete().eq("id", parsed.data.id);
-    if (error) return { status: "error", message: "The subscriber could not be removed. Please try again." };
+    let id = "id" in parsed.data ? parsed.data.id : "";
+    if ("email" in parsed.data) {
+      const { data, error } = await supabase.from("newsletter_subscribers").select("id").eq("email", parsed.data.email).maybeSingle();
+      if (error) return notRemoved;
+      if (!data) return { status: "error", message: "That address is not on the list." };
+      id = String(data.id);
+    }
+    // The address is not logged, so a removal really removes it.
+    const result = await audited<ControlRoomActionState>(viewer, "subscriber.delete", "newsletter_subscriber", id, {}, async () => {
+      const { error } = await supabase.from("newsletter_subscribers").delete().eq("id", id);
+      return error ? refused(error, notRemoved) : { status: "success", message: "Subscriber removed." };
+    });
+    revalidatePath("/admin/subscribers");
+    revalidatePath("/admin");
+    return result;
   } catch {
-    return { status: "error", message: "The subscriber could not be removed. Please try again." };
+    return notRemoved;
   }
-
-  // The address is not logged, so a removal really removes it.
-  await audit(viewer, "subscriber.delete", "newsletter_subscriber", parsed.data.id);
-  revalidatePath("/admin/subscribers");
-  revalidatePath("/admin");
-  return { status: "success", message: "Subscriber removed." };
 }

@@ -1,10 +1,14 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 
+import { BackgroundMusic } from "@/components/background-music";
+import { ChristmasLights } from "@/components/christmas-lights";
 import { CartProvider, type CartPrice } from "@/components/cart-provider";
 import { ContentScope } from "@/components/content-provider";
 import { CurrencyProvider } from "@/components/currency-provider";
+import { EventDecorations } from "@/components/event-decorations";
 import { FloatingActions } from "@/components/floating-actions";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
@@ -13,6 +17,8 @@ import { ScrollRestoration } from "@/components/scroll-restoration";
 import type { Language } from "@/lib/i18n";
 import type { StoreCurrency } from "@/lib/currency";
 import type { MemberSummary } from "@/lib/member";
+import { musicTrack, SITE_EVENTS, type SiteEventId } from "@/lib/site-events";
+import { applyThemePreference } from "@/lib/theme-preference";
 import type { ShopMenu } from "@/data/shop-menu";
 
 const focusedAuthRoutes = new Set([
@@ -28,6 +34,7 @@ export function SiteFrame({
   initialCurrency,
   usdRate,
   launchMode,
+  activeEvent,
   member,
   shopMenu,
   catalogPrices,
@@ -37,6 +44,7 @@ export function SiteFrame({
   initialCurrency: StoreCurrency;
   usdRate: number | null;
   launchMode: boolean;
+  activeEvent: SiteEventId | null;
   member: MemberSummary | null;
   shopMenu: ShopMenu;
   catalogPrices?: CartPrice[];
@@ -44,6 +52,8 @@ export function SiteFrame({
   const pathname = usePathname();
   const isFocusedAuthPage = focusedAuthRoutes.has(pathname);
   const isDashboard = pathname === "/admin" || pathname.startsWith("/admin/");
+  // An open tab returns to the visitor's own theme when an event ends.
+  useEffect(applyThemePreference, [activeEvent]);
 
   return (
     <ContentScope pathname={pathname}>
@@ -56,8 +66,10 @@ export function SiteFrame({
         <CartProvider prices={catalogPrices}>
           <ScrollRestoration />
           {!isFocusedAuthPage && !isDashboard && (
-            <Header commerceEnabled={!launchMode} member={member} shopMenu={shopMenu} />
+            <Header commerceEnabled={!launchMode} member={member} shopMenu={shopMenu} eventBanner={SITE_EVENTS.find(({ id }) => id === activeEvent)?.bannerKey} decoration={activeEvent === "christmas" && <ChristmasLights />} />
           )}
+          {activeEvent && !isFocusedAuthPage && !isDashboard && <EventDecorations event={activeEvent} />}
+          {!isFocusedAuthPage && !isDashboard && <BackgroundMusic src={musicTrack(activeEvent)} />}
           <main
             id="content"
             className={isFocusedAuthPage ? "auth-main" : isDashboard ? "dashboard-main" : undefined}

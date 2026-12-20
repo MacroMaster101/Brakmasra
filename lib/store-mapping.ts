@@ -1,5 +1,5 @@
 import { alternatePrices, salePriceMinor } from "@/lib/product-pricing";
-import type { Product, ProductCategory } from "@/data/products";
+import { teeGallery, type Product, type ProductCategory } from "@/data/products";
 
 // Turns database rows into the storefront's Product shape. Pure, so it is tested
 // without a database.
@@ -62,6 +62,32 @@ export function isRemoteImage(src: string) {
   return /^https?:\/\//.test(src);
 }
 
+// The plain front each bundled tee photo pairs with. The artwork itself is on the back.
+const TEE_FRONTS: Record<string, "black" | "white"> = {
+  "caged-freedom-tee": "black",
+  "look-for-the-light-tee": "white",
+  "silent-faith-tee": "black",
+  "paradise-lost-tee": "white",
+  "vigorous-archangel-tee": "white",
+  "naga-guard-tee": "white",
+  "intoxicated-medusa-tee": "black",
+  "ruthless-tee": "black",
+  "eternal-watcher-tee": "black",
+};
+// This upload shows Caged Freedom's back artwork on the chest, so the right photo replaces it.
+const MISPRINTED_PHOTO = "/product-images/32149a77-c59f-4ee3-a45d-931fdd3ea0f0/1793514376227-3cc81426.webp";
+
+/** Back first, then the front shown on hover, then the merchant's own photos of both sides. Photos that staff arranged are left as they are. */
+function teePhotos(slug: string, images: string[]): string[] {
+  const front = TEE_FRONTS[slug];
+  if (!front || !images[0]) return images;
+  const gallery = teeGallery(slug, front);
+  const [back] = gallery;
+  if (images[0] !== back && !images[0].endsWith(MISPRINTED_PHOTO)) return images;
+  // The first hanger picture had a different print, so the merchant's photo takes its place.
+  return [...new Set([...gallery, ...images.filter((url) => !url.endsWith(MISPRINTED_PHOTO) && url !== `/images/products/${slug}.webp`)])];
+}
+
 export function productFromRow(row: ProductRow, supabaseUrl: string | undefined): Product {
   const variants = (row.product_variants ?? []).filter((variant) => variant.active !== false);
   const images = [...(row.product_images ?? [])]
@@ -81,7 +107,7 @@ export function productFromRow(row: ProductRow, supabaseUrl: string | undefined)
     ...alternatePrices(row.price_minor, price, row.currency, row.alternate_price_minor, row.discount_kind ?? undefined, row.discount_value ?? undefined),
     compareAtPrice: price < row.price_minor ? row.price_minor : undefined,
     currency: row.currency.trim().toUpperCase(),
-    images,
+    images: teePhotos(row.slug, images),
     sizes: unique(variants.map((variant) => variant.size)),
     colors: unique(variants.map((variant) => variant.color)),
     fabric: row.fabric ?? "",

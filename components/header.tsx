@@ -2,6 +2,7 @@
 
 import Image from "@/components/store-image";
 import Link from "next/link";
+import type { TextKey } from "@/lib/i18n";
 import {
   ChevronDown,
   ArrowRight,
@@ -13,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useMotionValueEvent, useScroll } from "motion/react";
 import { useCart } from "@/components/cart-provider";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -32,10 +33,14 @@ export function Header({
   commerceEnabled,
   member,
   shopMenu,
+  eventBanner,
+  decoration,
 }: {
   commerceEnabled: boolean;
   member: MemberSummary | null;
   shopMenu: ShopMenu;
+  eventBanner?: TextKey;
+  decoration?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [dropdown, setDropdown] = useState<string | null>(null);
@@ -186,8 +191,8 @@ export function Header({
       <div className="store-topbar">
         <div className="page-shell store-topbar-inner">
           <p>
-            <span className="announcement-full">{t.storeAnnouncement}</span>
-            <span className="announcement-short">{t.homeNoticeTitle}</span>{" "}
+            <span className="announcement-full">{eventBanner ? t[eventBanner] : t.storeAnnouncement}</span>
+            <span className="announcement-short">{eventBanner ? t[eventBanner] : t.homeNoticeTitle}</span>{" "}
             <Link href="/#drop-alerts">{t.homeNewsletterBtn}</Link>
           </p>
           <div className="store-topbar-tools">
@@ -198,6 +203,7 @@ export function Header({
           </div>
         </div>
       </div>
+      {decoration}
       <div className="nav-shell">
         <Link
           className="brand"

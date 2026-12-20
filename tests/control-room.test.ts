@@ -20,8 +20,8 @@ const person = (n: number, role: MemberRole | null) => ({ id: id(n), role });
 describe("Control Room sections", () => {
   it("shows each role only the sections it may use", () => {
     const shop = ["products", "collections", "discounts", "orders", "messages"];
-    expect(controlRoomSections("web_dev")).toEqual(["overview", ...shop, "subscribers", "team", "content", "site"]);
-    expect(controlRoomSections("owner")).toEqual(["overview", ...shop, "subscribers", "team", "content"]);
+    expect(controlRoomSections("web_dev")).toEqual(["overview", ...shop, "subscribers", "team", "events", "content", "site"]);
+    expect(controlRoomSections("owner")).toEqual(["overview", ...shop, "subscribers", "team", "events", "content"]);
     expect(controlRoomSections("staff")).toEqual(["overview", ...shop]);
   });
 
@@ -55,11 +55,12 @@ describe("Control Room input", () => {
   });
 
   it("accepts only known roles, with none meaning no role", () => {
-    expect(changeRoleSchema.safeParse({ userId: id(2), role: "staff" }).success).toBe(true);
-    expect(changeRoleSchema.safeParse({ userId: id(2), role: "none" }).success).toBe(true);
-    expect(changeRoleSchema.safeParse({ userId: id(2), role: "admin" }).success).toBe(false);
-    expect(changeRoleSchema.safeParse({ userId: id(2), role: "" }).success).toBe(false);
-    expect(changeRoleSchema.safeParse({ userId: "someone", role: "staff" }).success).toBe(false);
+    expect(changeRoleSchema.safeParse({ userId: id(2), role: "staff", currentRole: "none" }).success).toBe(true);
+    expect(changeRoleSchema.safeParse({ userId: id(2), role: "staff" }).success).toBe(false);
+    expect(changeRoleSchema.safeParse({ userId: id(2), role: "none", currentRole: "staff" }).success).toBe(true);
+    expect(changeRoleSchema.safeParse({ userId: id(2), role: "admin", currentRole: "none" }).success).toBe(false);
+    expect(changeRoleSchema.safeParse({ userId: id(2), role: "", currentRole: "none" }).success).toBe(false);
+    expect(changeRoleSchema.safeParse({ userId: "someone", role: "staff", currentRole: "none" }).success).toBe(false);
     expect(roleFromChoice("none")).toBeNull();
     expect(roleFromChoice("owner")).toBe("owner");
   });
@@ -149,6 +150,7 @@ describe("Control Room server code", () => {
       ["app/admin/orders/[publicId]/page.tsx", "view_orders"],
       ["app/admin/site/page.tsx", "manage_site"],
       ["app/admin/content/page.tsx", "manage_content"],
+      ["app/admin/events/page.tsx", "manage_content"],
     ];
     for (const [file, permission] of pages) {
       expect(read(file), file).toContain(`await requireControlRoom("${permission}"`);
@@ -157,6 +159,7 @@ describe("Control Room server code", () => {
 
   it("logs role changes without pointing actor_id at auth users", () => {
     expect(read("app/admin/action-helpers.ts")).toContain("actor_id: null");
-    expect(read("app/admin/actions.ts")).toContain('audit(viewer, "role.change", "user", target.id');
+    // The database function writes the role and its log entry together.
+    expect(read("app/admin/actions.ts")).toContain('rpc("admin_change_role"');
   });
 });

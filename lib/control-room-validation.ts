@@ -14,6 +14,7 @@ export const CONTROL_ROOM_SECTIONS = [
   { key: "messages", href: "/admin/messages", permission: "view_messages" },
   { key: "subscribers", href: "/admin/subscribers", permission: "view_newsletter" },
   { key: "team", href: "/admin/team", permission: "manage_team" },
+  { key: "events", href: "/admin/events", permission: "manage_content" },
   { key: "content", href: "/admin/content", permission: "manage_content" },
   { key: "site", href: "/admin/site", permission: "manage_site" },
 ] as const satisfies readonly { key: string; href: string; permission: Permission }[];
@@ -62,6 +63,8 @@ export type RoleChoice = (typeof ROLE_CHOICES)[number];
 export const changeRoleSchema = z.object({
   userId: z.string().uuid("Check the form and try again."),
   role: z.enum(ROLE_CHOICES, { message: "Check the form and try again." }),
+  /** The role the form showed, so a change made meanwhile is noticed. */
+  currentRole: z.enum(ROLE_CHOICES, { message: "Check the form and try again." }),
 });
 
 export function roleFromChoice(choice: RoleChoice): MemberRole | null {

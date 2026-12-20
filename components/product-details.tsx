@@ -16,7 +16,7 @@ import { ProductCard } from "@/components/product-card";
 import { CurrencyConversionNote } from "@/components/currency-switcher";
 import { lockPageScroll } from "@/lib/page-scroll-lock";
 
-export function ProductDetails({ product, commerceEnabled, related = [] }: { product: Product; commerceEnabled: boolean; related?: Product[] }) {
+export function ProductDetails({ product, commerceEnabled, chatOrders = false, related = [] }: { product: Product; commerceEnabled: boolean; chatOrders?: boolean; related?: Product[] }) {
   const { t, lang } = useLanguage();
   const { formatPrice } = useCurrency();
   const [activeImage, setActiveImage] = useState(0);
@@ -61,7 +61,7 @@ export function ProductDetails({ product, commerceEnabled, related = [] }: { pro
         <p className="pdp-price">{commerceEnabled ? formatPrice(product.price, product.currency, product.prices) : t.shopPriceAnnounced}{commerceEnabled && product.compareAtPrice && <del>{formatPrice(product.compareAtPrice, product.currency, product.compareAtPrices)}</del>}</p>
         <CurrencyConversionNote />
         <p className="pdp-intro">{copy.description}</p>
-        {commerceEnabled ? <AddToCart product={product} /> : <ProductComingSoon />}
+        {commerceEnabled ? <AddToCart product={product} chatOrders={chatOrders} /> : <ProductComingSoon product={product} />}
         <div className="pdp-help">
           {product.sizes.length > 0 && <button type="button" onClick={() => open(sizing)}><Ruler aria-hidden="true" />{t.productFitSizing}</button>}
           <Link href="/contact"><MessageCircle aria-hidden="true" />{t.productAskQuestion}</Link>

@@ -17,13 +17,36 @@ import { useLanguage } from "@/components/language-provider";
 import type { Product } from "@/data/products";
 import { Testimonials } from "@/components/testimonials";
 import { CampaignHero } from "@/components/campaign-hero";
+import { ChristmasSale } from "@/components/christmas-sale";
+import type { SiteEventId } from "@/lib/site-events";
+
+/** The merchant's own photographs. Designs without a slug are not in the shop yet, so they do not link. */
+const SHIRT_WALL: { photo: string; name: string; slug?: string }[] = [
+  { photo: "caged-freedom", name: "Caged Freedom Tee", slug: "caged-freedom-tee" },
+  { photo: "front-white", name: "BRAKMASRA white tee" },
+  { photo: "eternal-watcher", name: "Eternal Watcher Tee", slug: "eternal-watcher-tee" },
+  { photo: "paradise-lost", name: "Paradise Lost Tee", slug: "paradise-lost-tee" },
+  { photo: "haunting", name: "BRAKMASRA Haunting tee" },
+  { photo: "naga-guard", name: "Naga Guard Tee", slug: "naga-guard-tee" },
+  { photo: "intoxicated-medusa", name: "Intoxicated Medusa Tee", slug: "intoxicated-medusa-tee" },
+  { photo: "the-unity", name: "The Unity tee" },
+  { photo: "hour-of-death", name: "Hour of Death tee" },
+  { photo: "vigorous-archangel", name: "Vigorous Archangel Tee", slug: "vigorous-archangel-tee" },
+  { photo: "ruthless", name: "Ruthless Tee", slug: "ruthless-tee" },
+  { photo: "many-arms", name: "BRAKMASRA many-armed goddess tee" },
+  { photo: "front-black", name: "BRAKMASRA black tee" },
+  { photo: "look-for-the-light", name: "Look for the Light Tee", slug: "look-for-the-light-tee" },
+  { photo: "silent-faith", name: "Silent Faith Tee", slug: "silent-faith-tee" },
+];
 
 export function HomeView({
   products,
   commerceEnabled,
+  activeEvent = null,
 }: {
   products: Product[];
   commerceEnabled: boolean;
+  activeEvent?: SiteEventId | null;
 }) {
   const { t } = useLanguage();
   const [filter, setFilter] = useState("all");
@@ -52,9 +75,29 @@ export function HomeView({
       href: "/shop",
     },
   ];
+  const looks = [
+    { alt: t.productPhotoAlt("Paradise Lost Tee"), image: "/images/about/paradise-courtyard.webp", href: "/shop/paradise-lost-tee" },
+    { alt: t.productPhotoAlt(t.storeAllTees), image: "/images/journal/courtyard-feature.webp", href: "/shop" },
+    { alt: t.productPhotoAlt("Caged Freedom Tee"), image: "/images/journal/graphic-care-portrait.webp", href: "/shop/caged-freedom-tee" },
+    { alt: t.lookbookSeatedAlt, image: "/images/shoot/duo-seated.webp", href: "/shop?color=black" },
+    { alt: t.lookbookBackAlt, image: "/images/shoot/duo-back.webp", href: "/shop" },
+    { alt: t.lookbookLeanAlt, image: "/images/shoot/duo-lean.webp", href: "/shop?color=white" },
+  ];
+  const inShop = new Set(products.map((product) => product.slug));
+  // Two identical rows make the loop seamless; the copy is hidden from keyboards and screen readers.
+  const shirtRow = (copy: boolean) => (
+    <div className="shirt-wall-row" aria-hidden={copy || undefined} inert={copy}>
+      {SHIRT_WALL.map(({ photo, name, slug }) => {
+        const image = <Image src={`/images/hanger/${photo}.webp`} alt={copy ? "" : t.productPhotoAlt(name)} width={300} height={400} sizes="300px" quality={90} />;
+        return slug && inShop.has(slug)
+          ? <Link key={photo} href={`/shop/${slug}`}>{image}</Link>
+          : <span key={photo}>{image}</span>;
+      })}
+    </div>
+  );
   return (
     <div className="storefront-home">
-      <CampaignHero />
+      <CampaignHero activeEvent={activeEvent} />
       {!commerceEnabled && (
         <aside className="store-launch-note">
           <div className="page-shell">
@@ -112,6 +155,7 @@ export function HomeView({
           </Link>
         </div>
       </section>
+      {activeEvent === "christmas" && <ChristmasSale products={products} commerceEnabled={commerceEnabled} />}
       <section className="page-shell explore-section" id="collections">
         <Reveal>
           <div className="store-section-heading">
@@ -146,10 +190,10 @@ export function HomeView({
         <Reveal className="editorial-grid">
           <div className="editorial-image">
             <Image
-              src="/images/models/silent-faith.webp"
-              alt={t.productPhotoAlt("Silent Faith Tee")}
+              src="/images/about/courtyard-campaign.webp"
+              alt={t.storeCampaignAlt}
               fill
-              sizes="(max-width: 767px) 100vw, 50vw"
+              sizes="(max-width: 767px) 180vw, 90vw"
             />
           </div>
           <div className="editorial-copy">
@@ -196,17 +240,13 @@ export function HomeView({
           </div>
         </Reveal>
         <div className="lookbook-grid">
-          {products.slice(0, 4).map((product) => (
-            <Link
-              key={product.id}
-              href={`/shop/${product.slug}`}
-              aria-label={product.name}
-            >
+          {looks.map((look) => (
+            <Link key={look.image} href={look.href}>
               <Image
-                src={product.images[0]}
-                alt={t.productPhotoAlt(product.name)}
+                src={look.image}
+                alt={look.alt}
                 fill
-                sizes="(max-width: 767px) 50vw, 25vw"
+                sizes="(max-width: 767px) 100vw, 45vw"
               />
               <span>
                 <ArrowUpRight />
@@ -215,6 +255,10 @@ export function HomeView({
           ))}
         </div>
       </section>
+      <div className="shirt-wall">
+        {shirtRow(false)}
+        {shirtRow(true)}
+      </div>
       <section className="newsletter-section" id="drop-alerts">
         <div className="page-shell newsletter-grid">
           <Reveal>

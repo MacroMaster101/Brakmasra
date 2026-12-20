@@ -26,7 +26,7 @@ function makeMemoryRoom(now: number) {
 }
 
 /**
- * Process-local fallback. Bounds a single instance only — used when Supabase is
+ * Process-local fallback. Bounds a single instance only: used when Supabase is
  * not configured, or when the shared counter is unreachable.
  */
 function memoryLimit(key: string, limit: number, windowMs: number): Result {
@@ -43,17 +43,36 @@ function memoryLimit(key: string, limit: number, windowMs: number): Result {
   return { allowed: true, remaining: limit - current.count };
 }
 
+const WARN_INTERVAL_MS = 60_000;
+let nextWarningAt = 0;
+
+/** Reports the outage once a minute per instance. Keys are never logged: they hold visitor addresses. */
+function reportOutage(code: string | undefined) {
+  const now = Date.now();
+  if (now < nextWarningAt) return;
+  nextWarningAt = now + WARN_INTERVAL_MS;
+  console.error("Shared rate limits are unavailable; using stricter limits per server.", { event: "rate_limit_degraded", code });
+}
+
 /**
- * Shared rate limit.
- *
- * Counts in PostgreSQL (see db/migrations/0003_rate_limits.sql) so every server
- * instance enforces one budget rather than one each. Falls back to the
- * in-memory counter when Supabase is unconfigured or unavailable — degraded,
- * but never fails open entirely and never blocks a request on a DB outage.
+ * Shared rate limit, counted in PostgreSQL so every server instance enforces
+ * one budget. If the counter can't be reached, each instance allows half as
+ * much on its own count, and `whenUnavailable: "deny"` refuses instead. Use
+ * that for guesses at a short code, where a budget per instance is too many.
  */
-export async function rateLimit(key: string, limit = 5, windowMs = 60_000): Promise<Result> {
+export async function rateLimit(
+  key: string,
+  limit = 5,
+  windowMs = 60_000,
+  { whenUnavailable = "reduce" }: { whenUnavailable?: "reduce" | "deny" } = {},
+): Promise<Result> {
   const supabase = getSupabaseServerClient();
   if (!supabase) return memoryLimit(key, limit, windowMs);
+
+  const unavailable = (code?: string): Result => {
+    reportOutage(code);
+    return whenUnavailable === "deny" ? { allowed: false, remaining: 0 } : memoryLimit(key, Math.ceil(limit / 2), windowMs);
+  };
 
   try {
     const { data, error } = await supabase.rpc("consume_rate_limit", {
@@ -61,9 +80,9 @@ export async function rateLimit(key: string, limit = 5, windowMs = 60_000): Prom
       p_limit: limit,
       p_window_ms: windowMs,
     });
-    if (error || typeof data !== "number") return memoryLimit(key, limit, windowMs);
+    if (error || typeof data !== "number") return unavailable(error?.code);
     return data < 0 ? { allowed: false, remaining: 0 } : { allowed: true, remaining: data };
   } catch {
-    return memoryLimit(key, limit, windowMs);
+    return unavailable();
   }
 }

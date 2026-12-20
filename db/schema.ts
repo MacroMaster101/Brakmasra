@@ -103,6 +103,15 @@ export const orders = pgTable("orders", {
   paymentSessionId: text("payment_session_id").unique(),
   trackingNumber: text("tracking_number"),
   adminNote: text("admin_note"),
+  /** The buyer's account; a foreign key to auth.users in the database. */
+  customerUserId: uuid("customer_user_id"),
+  checkoutKey: uuid("checkout_key").unique(),
+  checkoutHash: text("checkout_hash"),
+  reservedUntil: timestamp("reserved_until", { withTimezone: true }),
+  stockReleasedAt: timestamp("stock_released_at", { withTimezone: true }),
+  paymentReference: text("payment_reference"),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  paymentIssue: text("payment_issue"),
   ...timestamps(),
 });
 
@@ -177,6 +186,7 @@ export const adminAuditLogs = pgTable("admin_audit_logs", {
   entityType: text("entity_type").notNull(),
   entityId: text("entity_id"),
   metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+  outcome: text("outcome").$type<"started" | "done" | "failed">().notNull().default("done"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

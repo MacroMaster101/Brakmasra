@@ -27,7 +27,7 @@ const allowed: Record<string, string[]> = {
 };
 
 // Types accepted by app/auth/confirm/route.ts.
-const confirmTypes = ["email", "email_change", "invite", "magiclink", "recovery", "signup"];
+const confirmTypes = ["email_change", "invite", "recovery"];
 
 // The Supabase CLI reads template paths from the project root but notification
 // paths from the supabase/ folder, so each kind is written differently.
@@ -61,10 +61,12 @@ describe("email templates", () => {
     }
   });
 
-  it("sends the password reset as a code matching the code form", () => {
-    const recovery = sections.find((section) => section.name === "recovery")!.html;
-    expect(recovery).toContain("{{ .Token }}");
-    expect(recovery).not.toContain("/auth/confirm");
+  // A link would let a mail scanner, or a member who never signed up, activate
+  // an account whose password somebody else chose.
+  it.each(["recovery", "confirmation", "magic_link"])("sends %s as a code matching the code form, never a link", (name) => {
+    const html = sections.find((section) => section.name === name)!.html;
+    expect(html).toContain("{{ .Token }}");
+    expect(html).not.toMatch(/TokenHash|RedirectTo|ConfirmationURL|\/auth\/confirm/);
     expect(config).toMatch(new RegExp(`\\[auth\\.email\\][^[]*otp_length = ${RESET_CODE_LENGTH}\\b`));
   });
 });

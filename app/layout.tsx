@@ -16,11 +16,15 @@ import "./storefront-cart.css";
 import "./storefront-product.css";
 import { ContentProvider } from "@/components/content-provider";
 import { getPublicContent } from "@/lib/content";
+import { getActiveEvent } from "@/lib/site-event-state";
+import { isDarkOnlyEvent, SITE_EVENTS } from "@/lib/site-events";
 import "./control-room.css";
 import "./storefront-loading.css";
 import "./storefront-visibility.css";
+import "./storefront-sections.css";
 import "./storefront-not-found.css";
 import "./control-room-workspace.css";
+import "./storefront-events.css";
 import { SiteFrame } from "@/components/site-frame";
 import { site } from "@/data/site";
 import { getSiteUrl } from "@/lib/auth";
@@ -58,15 +62,21 @@ export const metadata: Metadata = {
   ...socialMetadata(defaultTitle, site.description),
 };
 
-export const viewport: Viewport = {
-  colorScheme: "light dark",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
-    { media: "(prefers-color-scheme: dark)", color: "#111112" },
-  ],
-  width: "device-width",
-  initialScale: 1,
-};
+export async function generateViewport(): Promise<Viewport> {
+  const base = { width: "device-width", initialScale: 1 };
+  // Some events always show dark, so a phone's browser bar must not stay light.
+  const activeEvent = await getActiveEvent();
+  const event = SITE_EVENTS.find(({ id }) => id === activeEvent);
+  if (event && !event.lightThemeColor) return { ...base, colorScheme: "dark", themeColor: event.themeColor };
+  return {
+    ...base,
+    colorScheme: "light dark",
+    themeColor: [
+      { media: "(prefers-color-scheme: light)", color: event?.lightThemeColor ?? "#fafafa" },
+      { media: "(prefers-color-scheme: dark)", color: event?.themeColor ?? "#111112" },
+    ],
+  };
+}
 
 export default async function RootLayout({
   children,
@@ -76,7 +86,7 @@ export default async function RootLayout({
   const lang = parseLanguage(preferences.get(LANGUAGE_COOKIE)?.value);
   const currency = parseCurrency(preferences.get(CURRENCY_COOKIE)?.value);
   const usdRate = launchMode ? null : await getUsdRate();
-  const [currentMember, catalog, content] = await Promise.all([getCurrentMember(), getCatalog(), getPublicContent()]);
+  const [currentMember, catalog, content, activeEvent] = await Promise.all([getCurrentMember(), getCatalog(), getPublicContent(), getActiveEvent()]);
   const member = memberSummary(currentMember);
   const shopMenu = buildShopMenu(catalog);
   const nonce = (await headers()).get("x-nonce") ?? undefined;
@@ -86,13 +96,15 @@ export default async function RootLayout({
       lang={lang}
       className={`${notoSinhala.variable} ${storefrontFont.variable}`}
       data-scroll-behavior="smooth"
+      data-event={activeEvent ?? undefined}
+      data-event-theme={isDarkOnlyEvent(activeEvent) ? "dark" : undefined}
       suppressHydrationWarning
     >
       <head>
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{
-            __html: `try{var theme=localStorage.getItem('brakmasra_theme');document.documentElement.dataset.theme=theme==='light'||theme==='dark'?theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){}`,
+            __html: `try{var root=document.documentElement,theme=localStorage.getItem('brakmasra_theme');root.dataset.theme=root.dataset.eventTheme==='dark'?'dark':theme==='light'||theme==='dark'?theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){}`,
           }}
         />
       </head>
@@ -103,6 +115,7 @@ export default async function RootLayout({
           initialCurrency={currency}
           usdRate={usdRate}
           launchMode={launchMode}
+          activeEvent={activeEvent}
           member={member}
           shopMenu={shopMenu}
           catalogPrices={catalog.map(({ id, price, currency, prices }) => ({ id, price, currency, prices }))}

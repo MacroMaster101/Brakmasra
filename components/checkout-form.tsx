@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { RoundedSelect } from "@/components/control-room/rounded-select";
 import { useCurrency } from "@/components/currency-provider";
@@ -10,27 +11,66 @@ import { LockKeyhole } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
 import { useLanguage } from "@/components/language-provider";
 import { CheckoutLoadingState } from "@/components/loading-states";
-import { readResponseMessage } from "@/lib/client-response";
+import { checkoutAttempt } from "@/lib/checkout-attempt";
 import { localizeServerMessage } from "@/lib/i18n";
+import { cartSubtotalInCurrency } from "@/lib/cart-currency";
+import { WhatsAppOrder } from "@/components/whatsapp-order";
 
-export function CheckoutHeader() {
+export function CheckoutHeader({ chatOrders = false }: { chatOrders?: boolean }) {
   const { t } = useLanguage();
 
   return (
     <header className="checkout-header">
       <div>
-        <span className="eyebrow checkout-eyebrow"><LockKeyhole aria-hidden="true" />{t.checkoutEyebrow}</span>
+        {!chatOrders && <span className="eyebrow checkout-eyebrow"><LockKeyhole aria-hidden="true" />{t.checkoutEyebrow}</span>}
         <h1>{t.checkoutTitle}</h1>
       </div>
     </header>
   );
 }
 
-export function CheckoutForm() {
+/** Stands in for the payment form while card payment is not set up. */
+export function ChatCheckout() {
+  const { hydrated, lines } = useCart();
+  const { t } = useLanguage();
+  const { currency, usdRate } = useCurrency();
+  if (!hydrated) return <CheckoutLoadingState embedded />;
+  const total = cartSubtotalInCurrency(lines, currency, usdRate);
+
+  return (
+    <section className="checkout-form panel" aria-labelledby="chat-checkout-title">
+      <h2 id="chat-checkout-title">{t.waOrderTitle}</h2>
+      {lines.length ? (
+        <>
+          <p>{t.waOrderDesc}</p>
+          <ul className="chat-order-lines">
+            {lines.map((line) => (
+              <li key={`${line.productId}-${line.size}-${line.color}`}>
+                <span><strong>{line.name}</strong>{[line.size, line.color].filter(Boolean).join(" / ")}</span>
+                <span>×{line.quantity}</span>
+              </li>
+            ))}
+          </ul>
+          {total !== null && <div className="checkout-quote"><span>{t.checkoutQuoteTotal}</span><strong>{formatMoney(total, currency)}</strong></div>}
+          <p className="checkout-quote-note">{t.waOrderNote}</p>
+          <WhatsAppOrder lines={lines} />
+        </>
+      ) : (
+        <>
+          <p>{t.cartEmptyDesc}</p>
+          <Link className="button button-primary" href="/shop">{t.cartVisitShop}</Link>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function CheckoutForm({ memberEmail, cancelled = false }: { memberEmail?: string; cancelled?: boolean }) {
   const { hydrated, lines } = useCart();
   const { t, lang } = useLanguage();
   const { currency, setCurrency } = useCurrency();
-  const requestBody = JSON.stringify({ currency, lines: lines.map(({ productId, size, color, quantity }) => ({ productId, size, color, quantity })) });
+  const cart = { currency, lines: lines.map(({ productId, size, color, quantity }) => ({ productId, size, color, quantity })) };
+  const requestBody = JSON.stringify(cart);
   const [quoteState, setQuoteState] = useState<{ key: string; quote?: CheckoutQuote; error?: string }>({ key: "" });
   const quote = quoteState.key === requestBody ? quoteState.quote : undefined;
   const quoteError = quoteState.key === requestBody ? quoteState.error : undefined;
@@ -46,13 +86,16 @@ export function CheckoutForm() {
     }).catch(() => { if (!controller.signal.aborted) setQuoteState({ key: requestBody, error: t.checkoutUnavailable }); });
     return () => controller.abort();
   }, [currency, hydrated, lines.length, requestBody, t.checkoutFailed, t.checkoutUnavailable]);
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState(cancelled ? t.checkoutReturned : "");
   const [submitting, setSubmitting] = useState(false);
+  const [restart, setRestart] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!lines.length || submitting) return;
 
+    // Members' orders always use their account email; the server ignores any other.
+    const email = memberEmail ? "" : String(new FormData(event.currentTarget).get("email") ?? "").trim();
     setSubmitting(true);
     setStatus(t.checkoutCreating);
 
@@ -60,14 +103,21 @@ export function CheckoutForm() {
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: requestBody,
+        body: JSON.stringify({ ...cart, email, ...checkoutAttempt(JSON.stringify([cart, email]), restart) }),
       });
-      setStatus(localizeServerMessage(await readResponseMessage(response, t.checkoutFailed), lang));
+      const data = await response.json().catch(() => null) as { url?: unknown; message?: unknown; restart?: unknown } | null;
+      if (response.ok && typeof data?.url === "string" && data.url.startsWith("https://")) {
+        // Keep the button disabled: the browser is leaving for the payment page.
+        window.location.assign(data.url);
+        return;
+      }
+      setRestart(data?.restart === true);
+      setStatus(localizeServerMessage(typeof data?.message === "string" ? data.message : t.checkoutFailed, lang));
     } catch {
+      // The request may have arrived. The same key is sent again, so nothing is ordered twice.
       setStatus(t.checkoutUnavailable);
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   }
 
   if (!hydrated) return <CheckoutLoadingState embedded />;
@@ -77,6 +127,9 @@ export function CheckoutForm() {
       <h2>{t.checkoutFormTitle}</h2>
       <p>{t.checkoutFormDesc}</p>
       <label className="checkout-currency"><span>{t.checkoutCurrency}</span><RoundedSelect value={currency} onValueChange={value => { setCurrency(parseCurrency(value)); setStatus(""); }}><option value="LKR">LKR — {t.storeLkrName}</option><option value="USD">USD — {t.storeUsdName}</option></RoundedSelect></label>
+      {memberEmail
+        ? <p>{t.checkoutOrderFor} <strong className="cr-break">{memberEmail}</strong></p>
+        : <label className="checkout-currency"><span>{t.accountEmail}</span><input type="email" name="email" required maxLength={254} autoComplete="email" /></label>}
       {checking && <p role="status">{t.checkoutQuoteLoading}</p>}
       {quoteError && <p role="alert" className="form-status">{localizeServerMessage(quoteError, lang)}</p>}
       {quote && <div className="checkout-quote"><span>{t.checkoutQuoteTotal}</span><strong>{formatMoney(quote.subtotalMinor, quote.currency)}</strong></div>}

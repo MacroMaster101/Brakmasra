@@ -128,13 +128,4 @@ html[lang="si"] .campaign-hero .campaign-copy h1 { font-size: clamp(28px, 3vw, 4
 @media (max-width: 767px) {
   html[lang="si"] .campaign-hero .campaign-copy { width: 100%; }
   html[lang="si"] .campaign-hero .campaign-copy h1 { font-size: clamp(26px, 6.8vw, 32px); }
-  /* Single-model campaigns have room for a title beside the photograph.
-     Keep the paired campaign above its copy so neither model is squeezed. */
-  .campaign-stage:not([data-slide="0"]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); column-gap: 12px; row-gap: 18px; padding: calc(var(--navigation-height) + 20px) var(--page-gutter) 76px; }
-  .campaign-stage:not([data-slide="0"]) .campaign-photograph { grid-column: 2; grid-row: 1; align-self: center; height: clamp(240px, 70vw, 320px); }
-  .campaign-stage:not([data-slide="0"]) .campaign-photograph img { width: 250% !important; }
-  .campaign-stage:not([data-slide="0"]) :is(.campaign-inner, .campaign-copy) { display: contents; }
-  .campaign-stage:not([data-slide="0"]) .campaign-copy h1 { grid-column: 1; grid-row: 1; align-self: center; margin: 0; font-size: clamp(26px, 7vw, 32px); }
-  .campaign-stage:not([data-slide="0"]) .campaign-copy p { grid-column: 1 / -1; grid-row: 2; margin: 0; }
-  .campaign-stage:not([data-slide="0"]) .campaign-cta { grid-column: 1 / -1; grid-row: 3; justify-self: start; align-self: start; }
 }

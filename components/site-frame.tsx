@@ -10,7 +10,7 @@ import { ContentScope } from "@/components/content-provider";
 import { CurrencyProvider } from "@/components/currency-provider";
 import { EventDecorations } from "@/components/event-decorations";
 import { FloatingActions } from "@/components/floating-actions";
-import { Footer } from "@/components/footer";
+import { Footer, type FooterPaymentNote } from "@/components/footer";
 import { Header } from "@/components/header";
 import { LanguageProvider } from "@/components/language-provider";
 import { ScrollRestoration } from "@/components/scroll-restoration";
@@ -34,6 +34,7 @@ export function SiteFrame({
   initialCurrency,
   usdRate,
   launchMode,
+  paymentNote = "launch",
   activeEvent,
   member,
   shopMenu,
@@ -44,6 +45,8 @@ export function SiteFrame({
   initialCurrency: StoreCurrency;
   usdRate: number | null;
   launchMode: boolean;
+  /** Footer line about how to pay: before launch, WhatsApp orders, or none once card payment is open. */
+  paymentNote?: FooterPaymentNote;
   activeEvent: SiteEventId | null;
   member: MemberSummary | null;
   shopMenu: ShopMenu;
@@ -76,7 +79,7 @@ export function SiteFrame({
           >
             {children}
           </main>
-          {!isFocusedAuthPage && !isDashboard && <Footer />}
+          {!isFocusedAuthPage && !isDashboard && <Footer paymentNote={paymentNote} />}
           {/* Staff screens skip the customer chat button. */}
           {!isFocusedAuthPage && !isDashboard && (
             <FloatingActions showWhatsApp={!pathname.startsWith("/admin")} />

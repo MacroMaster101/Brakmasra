@@ -29,6 +29,7 @@ import { SiteFrame } from "@/components/site-frame";
 import { site } from "@/data/site";
 import { getSiteUrl } from "@/lib/auth";
 import { launchMode } from "@/lib/features";
+import { chatOrders } from "@/lib/chat-orders";
 import { LANGUAGE_COOKIE, parseLanguage } from "@/lib/i18n";
 import { CURRENCY_COOKIE, parseCurrency } from "@/lib/currency";
 import { getUsdRate } from "@/lib/exchange-rates";
@@ -115,6 +116,7 @@ export default async function RootLayout({
           initialCurrency={currency}
           usdRate={usdRate}
           launchMode={launchMode}
+          paymentNote={launchMode ? "launch" : chatOrders() ? "chat" : null}
           activeEvent={activeEvent}
           member={member}
           shopMenu={shopMenu}

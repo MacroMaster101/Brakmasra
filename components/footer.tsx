@@ -31,7 +31,9 @@ function YouTubeIcon({ className }: { className?: string }) {
   );
 }
 
-export function Footer() {
+export type FooterPaymentNote = "launch" | "chat" | null;
+
+export function Footer({ paymentNote = "launch" }: { paymentNote?: FooterPaymentNote } = {}) {
   const { t } = useLanguage();
   // The WhatsApp chat lives in the floating button on every page, so the footer links the channel.
   const socials = [
@@ -129,7 +131,11 @@ export function Footer() {
             <LanguageSwitcher placement="up" />
             <CurrencySwitcher placement="up" />
           </div>
-          <span className="footer-payment-note">{t.storePaymentLaunch}</span>
+          {paymentNote && (
+            <span className="footer-payment-note">
+              {paymentNote === "chat" ? t.storePaymentChat : t.storePaymentLaunch}
+            </span>
+          )}
           <button
             type="button"
             className="icon-button footer-up"

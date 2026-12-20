@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { audit, controlRoomLimit, viewerWith } from "@/app/admin/action-helpers";
+import { audited, controlRoomLimit, refused, viewerWith } from "@/app/admin/action-helpers";
 import type { ControlRoomActionState } from "@/app/admin/actions";
 import { journalPosts } from "@/data/journal";
 import { formText } from "@/lib/account-validation";
@@ -69,13 +69,15 @@ export async function saveContentAction(_state: ControlRoomActionState, form: Fo
     // Compare-and-swap guards two editors saving at once. New documents use INSERT,
     // so a duplicate slug cannot silently replace an existing post.
     const timestamp = new Date().toISOString();
+    const result = await audited<ControlRoomActionState>(viewer, `content.${intent}`, page ? "page" : "post", key.data, {}, async () => {
     const saved = revision.data
       ? await db.from("site_settings").update({ value: document, updated_at: timestamp }).eq("key", key.data).eq("updated_at", revision.data).select("key").maybeSingle()
       : await db.from("site_settings").insert({ key: key.data, value: document, updated_at: timestamp }).select("key").single();
     if (saved.error?.code === "23505" || (!saved.error && !saved.data)) return { status: "error", message: "Someone changed this content. Reload before saving so their changes are kept." };
-    if (saved.error) throw new Error();
-    await audit(viewer, `content.${intent}`, page ? "page" : "post", key.data);
-    revalidatePath("/", "layout");
+    if (saved.error) return refused(saved.error, { status: "error", message: "Content could not be saved. Please try again." });
     return { status: "success", message: intent === "publish" ? "Published. Your changes are live." : intent === "draft" ? "Draft saved. The live website is unchanged." : intent === "delete" ? "Post moved to trash. You can restore it here." : intent === "restore" ? "Post restored as a draft." : intent === "reset" ? "Default website text restored. Your draft is kept." : "Post unpublished. Your draft is kept." };
+    });
+    if (result.status === "success") revalidatePath("/", "layout");
+    return result;
   } catch { return { status: "error", message: "Content could not be saved. Please try again." }; }
 }

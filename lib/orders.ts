@@ -28,23 +28,26 @@ function isOrderStatus(value: string): value is OrderStatus {
 }
 
 /**
- * The member's most recent orders. `orders` has RLS with no public policies,
- * so only the service role can read it; callers must pass the email from the
- * verified session, never one taken from the request.
+ * The member's most recent orders, or null when they could not be read.
+ * `orders` has RLS with no public policies, so only the service role can read
+ * it; callers must pass the account ID from the verified session. Orders are
+ * never matched by email, because an address can pass to someone else.
  */
-export async function getMemberOrders(email: string): Promise<MemberOrder[]> {
+export async function getMemberOrders(userId: string): Promise<MemberOrder[] | null> {
   const supabase = getSupabaseServerClient();
-  const address = email.trim().toLowerCase();
-  if (!supabase || !address) return [];
+  if (!supabase || !userId) return null;
 
   try {
     const { data, error } = await supabase
       .from("orders")
       .select("public_id, status, currency, total_minor, created_at")
-      .eq("customer_email", address)
+      .eq("customer_user_id", userId)
       .order("created_at", { ascending: false })
       .limit(50);
-    if (error || !data) return [];
+    if (error || !data) {
+      console.error("Member orders could not be read", { code: error?.code });
+      return null;
+    }
 
     return (data as OrderRow[]).flatMap((row) => (isOrderStatus(row.status)
       ? [{
@@ -56,6 +59,7 @@ export async function getMemberOrders(email: string): Promise<MemberOrder[]> {
       }]
       : []));
   } catch {
-    return [];
+    console.error("Member orders could not be read");
+    return null;
   }
 }

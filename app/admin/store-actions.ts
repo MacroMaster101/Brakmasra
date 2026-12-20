@@ -5,7 +5,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import sharp from "sharp";
 
-import { audit, controlRoomLimit, viewerWith } from "@/app/admin/action-helpers";
+import { audited, controlRoomLimit, refused, viewerWith } from "@/app/admin/action-helpers";
 import type { ControlRoomActionState } from "@/app/admin/actions";
 import { firstIssue, formText } from "@/lib/account-validation";
 import { AVATAR_UPLOAD_MAX_BYTES, detectImageType } from "@/lib/avatar";
@@ -31,6 +31,7 @@ import {
   variantCombos,
 } from "@/lib/store-admin-validation";
 import { automaticProductSlug, productAddressPolicy, suffixedProductSlug } from "@/lib/product-address";
+import { deleteStoredFiles } from "@/lib/storage-cleanup";
 import { PRODUCT_IMAGE_BUCKET } from "@/lib/store-mapping";
 import { getSupabaseServerClient } from "@/lib/supabase";
 
@@ -56,6 +57,18 @@ async function guard(permission: Permission, scope: string, limit = 60): Promise
   const supabase = getSupabaseServerClient();
   if (!supabase) return { error: notConfigured };
   return { viewer, supabase };
+}
+
+type AuditDetails = Parameters<typeof audited>[4];
+type AuditWork = Parameters<typeof audited<ControlRoomActionState>>[5];
+
+/** Makes one recorded change; see `audited`. */
+async function change(viewer: Member, action: string, entityType: string, entityId: string, details: AuditDetails, work: AuditWork): Promise<ControlRoomActionState> {
+  try {
+    return await audited(viewer, action, entityType, entityId, details, work);
+  } catch {
+    return notSaved;
+  }
 }
 
 /** Postgres unique-violation code, as Supabase reports it. */
@@ -143,25 +156,25 @@ export async function saveProductAction(
   const input = parsed.data;
 
   let productId = id?.data.id ?? "";
-  try {
+  const outcome = await change(viewer, id ? "product.update" : "product.create", "product", productId || "new", { slug: input.slug, status: input.status }, async (note) => {
     const saved = await saveAtProductAddress(address, slug => supabase.rpc("admin_save_product", { p_id: productId || null, p_product: productRow({ ...input, slug }), p_variants: input.variants }));
     const result = saved.result;
     input.slug = saved.slug;
     if (isDuplicate(result.error)) return { status: "error", message: "Another product already uses that web address." };
     if (result.error?.code === "P0002") return { status: "error", message: "That product no longer exists." };
-    if (result.error || !result.data) return notSaved;
+    if (result.error) return refused(result.error, notSaved);
+    if (!result.data) return notSaved;
     productId = String(result.data);
-  } catch {
-    return notSaved;
-  }
-
-  await audit(viewer, id ? "product.update" : "product.create", "product", productId, { slug: input.slug, status: input.status });
+    note({ entityId: productId, metadata: { slug: input.slug } });
+    return { status: "success", message: "Product saved." };
+  });
+  if (outcome.status !== "success") return outcome;
   refreshStore();
   revalidatePath("/admin/products");
   // With photos waiting, the browser uploads them before opening the product.
-  if (!id && formData.get("deferRedirect") === "1") return { status: "success", message: "Product saved.", productId };
+  if (!id && formData.get("deferRedirect") === "1") return { ...outcome, productId };
   if (!id) redirect(`/admin/products/${productId}?created=1`);
-  return { status: "success", message: "Product saved." };
+  return outcome;
 }
 
 /** Each section is validated independently; the database merges it under a row lock. */
@@ -180,18 +193,19 @@ export async function saveProductSectionAction(_state: ControlRoomActionState, f
   const patch = Object.fromEntries(Object.entries(parsed.data).map(([key, value]) => [columns[key] ?? key, value]));
   // Exclude an unchanged automatic address so concurrent developer changes are preserved by the row-locking RPC.
   if (address?.preserve) delete patch.slug;
-  try {
+  const outcome = await change(checked.viewer, "product.update", "product", id.data.id, { section }, async () => {
     const result = address && !address.preserve
       ? (await saveAtProductAddress(address, slug => checked.supabase.rpc("admin_save_product_section", { p_id: id.data.id, p_section: section, p_patch: { ...patch, slug } }))).result
       : await checked.supabase.rpc("admin_save_product_section", { p_id: id.data.id, p_section: section, p_patch: patch });
     if (isDuplicate(result.error)) return { status: "error", message: "Another product already uses that web address." };
     if (result.error?.code === "P0002") return { status: "error", message: "That product no longer exists." };
-    if (result.error || !result.data) return notSaved;
-  } catch { return notSaved; }
-  await audit(checked.viewer, "product.update", "product", id.data.id, { section });
+    if (result.error) return refused(result.error, notSaved);
+    return result.data ? { status: "success", message: "Section saved. Other sections are unchanged." } : notSaved;
+  });
+  if (outcome.status !== "success") return outcome;
   refreshStore();
   revalidatePath("/admin/products");
-  return { status: "success", message: "Section saved. Other sections are unchanged." };
+  return outcome;
 }
 
 export async function saveCollectionSectionAction(_state: ControlRoomActionState, form: FormData): Promise<ControlRoomActionState> {
@@ -202,15 +216,16 @@ export async function saveCollectionSectionAction(_state: ControlRoomActionState
   if (!id.success || (section !== "basics" && section !== "products")) return { status: "error", message: "Check the section and try again." };
   const parsed = collectionSectionSchemas[section].safeParse({ name: formText(form.get("name")), slug: formText(form.get("slug")), description: formText(form.get("description")), active: form.get("active") === "on", productIds: form.getAll("productIds") });
   if (!parsed.success) return { status: "error", message: firstIssue(parsed) };
-  try {
+  const outcome = await change(checked.viewer, "collection.update", "collection", id.data.id, { section }, async () => {
     const result = await checked.supabase.rpc("admin_save_collection_section", { p_id: id.data.id, p_section: section, p_patch: parsed.data });
     if (isDuplicate(result.error)) return { status: "error", message: "Another collection already uses that web address." };
     if (result.error?.code === "23503") return { status: "error", message: "A selected product no longer exists. Reload and try again." };
-    if (result.error || !result.data) return notSaved;
-  } catch { return notSaved; }
-  await audit(checked.viewer, "collection.update", "collection", id.data.id, { section });
+    if (result.error) return refused(result.error, notSaved);
+    return result.data ? { status: "success", message: "Section saved. Other sections are unchanged." } : notSaved;
+  });
+  if (outcome.status !== "success") return outcome;
   refreshStore(); revalidatePath("/admin/collections");
-  return { status: "success", message: "Section saved. Other sections are unchanged." };
+  return outcome;
 }
 
 export async function deleteProductAction(
@@ -225,29 +240,26 @@ export async function deleteProductAction(
   if (!parsed.success) return { status: "error", message: firstIssue(parsed) };
   const productId = parsed.data.id;
 
-  try {
+  const outcome = await change(viewer, "product.delete", "product", productId, {}, async () => {
     const { data: variants, error: variantError } = await supabase.from("product_variants").select("id").eq("product_id", productId);
-    if (variantError) return notSaved;
+    if (variantError) return refused(variantError, notSaved);
     const variantIds = (variants ?? []).map((variant) => variant.id as string);
     if (variantIds.length) {
       const { count, error } = await supabase
         .from("order_items")
         .select("id", { count: "exact", head: true })
         .in("variant_id", variantIds);
-      if (error) return notSaved;
+      if (error) return refused(error, notSaved);
       if (count) return { status: "error", message: "This product has orders, so it can't be deleted. Archive it instead." };
     }
 
     const { data: photos } = await supabase.storage.from(PRODUCT_IMAGE_BUCKET).list(productId, { limit: 100 });
     const { error } = await supabase.from("products").delete().eq("id", productId);
-    if (error) return notSaved;
-    const paths = (photos ?? []).map((photo) => `${productId}/${photo.name}`);
-    if (paths.length) await supabase.storage.from(PRODUCT_IMAGE_BUCKET).remove(paths);
-  } catch {
-    return notSaved;
-  }
-
-  await audit(viewer, "product.delete", "product", productId);
+    if (error) return refused(error, notSaved);
+    await deleteStoredFiles(supabase, PRODUCT_IMAGE_BUCKET, (photos ?? []).map((photo) => `${productId}/${photo.name}`));
+    return { status: "success", message: "Product deleted." };
+  });
+  if (outcome.status !== "success") return outcome;
   refreshStore();
   revalidatePath("/admin/products");
   redirect("/admin/products?deleted=1");
@@ -259,13 +271,12 @@ export async function importStarterProductsAction(): Promise<ControlRoomActionSt
   if ("error" in checked) return checked.error;
   const { viewer, supabase } = checked;
 
-  try {
-    const { count, error } = await supabase.from("products").select("id", { count: "exact", head: true });
-    if (error) return notSaved;
-    if (count) return { status: "error", message: "Products already exist, so nothing was imported." };
-
-    for (const [index, product] of starterProducts.entries()) {
-      const inserted = await supabase.from("products").insert({
+  const rows = starterProducts.map((product, index) => {
+    // Spread the listed stock across every size and colour.
+    const combos = variantCombos(product.sizes, product.colors);
+    const each = Math.floor(product.stock / combos.length);
+    return {
+      product: {
         id: product.id,
         slug: product.slug,
         name: product.name,
@@ -274,7 +285,6 @@ export async function importStarterProductsAction(): Promise<ControlRoomActionSt
         price_minor: product.price,
         fabric: product.fabric || null,
         care: product.care,
-        status: "active",
         category: product.category ?? null,
         badge: product.badge ?? null,
         coming_soon: product.preview === true,
@@ -283,32 +293,28 @@ export async function importStarterProductsAction(): Promise<ControlRoomActionSt
         si_description: product.si?.description ?? null,
         si_fabric: product.si?.fabric ?? null,
         si_care: product.si?.care ?? [],
-      });
-      if (inserted.error) return notSaved;
-
-      // Spread the listed stock across every size and colour.
-      const combos = variantCombos(product.sizes, product.colors);
-      const each = Math.floor(product.stock / combos.length);
-      const variants = combos.map((combo, comboIndex) => ({
-        product_id: product.id,
+      },
+      variants: combos.map((combo, comboIndex) => ({
         sku: sku(product.slug, combo.size, combo.color),
         size: combo.size || null,
         color: combo.color || null,
         inventory: each + (comboIndex < product.stock % combos.length ? 1 : 0),
-        active: true,
-      }));
-      const images = product.images.map((url, position) => ({ product_id: product.id, url, alt_text: product.name, position }));
-      const [variantResult, imageResult] = await Promise.all([
-        supabase.from("product_variants").insert(variants),
-        images.length ? supabase.from("product_images").insert(images) : Promise.resolve({ error: null }),
-      ]);
-      if (variantResult.error || imageResult.error) return notSaved;
-    }
+      })),
+      images: product.images.map((url) => ({ url, alt_text: product.name })),
+    };
+  });
+
+  // One database transaction: every product arrives with its stock, photos, and
+  // audit entry, or nothing does and the import can be tried again.
+  try {
+    const { data, error } = await supabase.rpc("admin_import_products", { p_actor_id: viewer.id, p_actor_email: viewer.email, p_products: rows });
+    if (error) return notSaved;
+    if (data === "not_empty") return { status: "error", message: "Products already exist, so nothing was imported." };
+    if (data !== "imported") return notSaved;
   } catch {
     return notSaved;
   }
 
-  await audit(viewer, "product.import", "product", "starter", { count: starterProducts.length });
   refreshStore();
   revalidatePath("/admin/products");
   return { status: "success", message: "The launch collection was imported." };
@@ -359,13 +365,13 @@ export async function uploadProductImageAction(
   if (!photo) return { status: "error", message: "That image could not be processed. Try a different file." };
 
   const altText = formText(formData.get("altText")).trim().slice(0, 160);
-  try {
+  const outcome = await change(viewer, "product.photo.add", "product", productId, {}, async () => {
     const { data: product, error: productError } = await supabase
       .from("products")
       .select("name, product_images(id, position)")
       .eq("id", productId)
       .maybeSingle();
-    if (productError) return notSaved;
+    if (productError) return refused(productError, notSaved);
     if (!product) return { status: "error", message: "That product no longer exists." };
     const existing = (product.product_images ?? []) as { position: number }[];
     if (existing.length >= MAX_PRODUCT_IMAGES) return { status: "error", message: "A product can have up to 8 photos." };
@@ -386,17 +392,17 @@ export async function uploadProductImageAction(
       position,
     });
     if (inserted.error) {
-      await supabase.storage.from(PRODUCT_IMAGE_BUCKET).remove([path]);
-      return notSaved;
+      // With no answer the photo may be in use, so its file is kept.
+      const reply = refused(inserted.error, notSaved);
+      await deleteStoredFiles(supabase, PRODUCT_IMAGE_BUCKET, [path]);
+      return reply;
     }
-  } catch {
-    return notSaved;
-  }
-
-  await audit(viewer, "product.photo.add", "product", productId);
+    return { status: "success", message: "Photo added." };
+  });
+  if (outcome.status !== "success") return outcome;
   refreshStore();
   revalidatePath(`/admin/products/${productId}`);
-  return { status: "success", message: "Photo added." };
+  return outcome;
 }
 
 /** Looks up a photo's product so every photo change also refreshes that product's page. */
@@ -417,28 +423,25 @@ export async function deleteProductImageAction(
   const parsed = idSchema.safeParse({ id: formText(formData.get("id")) });
   if (!parsed.success) return { status: "error", message: firstIssue(parsed) };
 
-  let productId: string;
-  try {
-    const photo = await photoProduct(supabase, parsed.data.id);
-    if (!photo) return { status: "error", message: "That photo no longer exists." };
-    productId = photo.productId;
+  const photo = await photoProduct(supabase, parsed.data.id).catch(() => null);
+  if (!photo) return { status: "error", message: "That photo no longer exists." };
+  const { productId } = photo;
+  const outcome = await change(viewer, "product.photo.delete", "product", productId, {}, async () => {
     const { error } = await supabase.from("product_images").delete().eq("id", parsed.data.id);
-    if (error) return notSaved;
+    if (error) return refused(error, notSaved);
 
     // Only files inside this product's own folder in our bucket are removed.
     const marker = `/storage/v1/object/public/${PRODUCT_IMAGE_BUCKET}/`;
     const path = photo.url.includes(marker) ? decodeURIComponent(photo.url.split(marker)[1] ?? "") : "";
     if (path.startsWith(`${productId}/`) && !path.includes("..")) {
-      await supabase.storage.from(PRODUCT_IMAGE_BUCKET).remove([path]);
+      await deleteStoredFiles(supabase, PRODUCT_IMAGE_BUCKET, [path]);
     }
-  } catch {
-    return notSaved;
-  }
-
-  await audit(viewer, "product.photo.delete", "product", productId);
+    return { status: "success", message: "Photo removed." };
+  });
+  if (outcome.status !== "success") return outcome;
   refreshStore();
   revalidatePath(`/admin/products/${productId}`);
-  return { status: "success", message: "Photo removed." };
+  return outcome;
 }
 
 export async function moveProductImageAction(
@@ -452,20 +455,20 @@ export async function moveProductImageAction(
   const parsed = imageMoveSchema.safeParse({ id: formText(formData.get("id")), direction: formText(formData.get("direction")) });
   if (!parsed.success) return { status: "error", message: firstIssue(parsed) };
 
-  let productId: string;
-  try {
+  let productId = "";
+  const outcome = await change(viewer, "product.photo.move", "product", parsed.data.id, {}, async (note) => {
     const result = await supabase.rpc("admin_move_product_image", { p_id: parsed.data.id, p_direction: parsed.data.direction });
     if (result.error?.code === "P0002") return { status: "error", message: "That photo no longer exists." };
-    if (result.error || !result.data) return notSaved;
+    if (result.error) return refused(result.error, notSaved);
+    if (!result.data) return notSaved;
     productId = String(result.data);
-  } catch {
-    return notSaved;
-  }
-
-  await audit(viewer, "product.photo.move", "product", productId);
+    note({ entityId: productId });
+    return { status: "success", message: "Photo order saved." };
+  });
+  if (outcome.status !== "success") return outcome;
   refreshStore();
   revalidatePath(`/admin/products/${productId}`);
-  return { status: "success", message: "Photo order saved." };
+  return outcome;
 }
 
 export async function updateProductImageAltAction(
@@ -479,21 +482,17 @@ export async function updateProductImageAltAction(
   const parsed = imageAltSchema.safeParse({ id: formText(formData.get("id")), altText: formText(formData.get("altText")) });
   if (!parsed.success) return { status: "error", message: firstIssue(parsed) };
 
-  let productId: string;
-  try {
-    const photo = await photoProduct(supabase, parsed.data.id);
-    if (!photo) return { status: "error", message: "That photo no longer exists." };
-    productId = photo.productId;
+  const photo = await photoProduct(supabase, parsed.data.id).catch(() => null);
+  if (!photo) return { status: "error", message: "That photo no longer exists." };
+  const { productId } = photo;
+  const outcome = await change(viewer, "product.photo.description", "product", productId, {}, async () => {
     const { error } = await supabase.from("product_images").update({ alt_text: parsed.data.altText }).eq("id", parsed.data.id);
-    if (error) return notSaved;
-  } catch {
-    return notSaved;
-  }
-
-  await audit(viewer, "product.photo.description", "product", productId);
+    return error ? refused(error, notSaved) : { status: "success", message: "Photo description saved." };
+  });
+  if (outcome.status !== "success") return outcome;
   refreshStore();
   revalidatePath(`/admin/products/${productId}`);
-  return { status: "success", message: "Photo description saved." };
+  return outcome;
 }
 
 function formFlag(formData: FormData, name: string) {
@@ -523,7 +522,7 @@ export async function saveCollectionAction(
   const input = parsed.data;
 
   let collectionId = id?.data.id ?? "";
-  try {
+  const outcome = await change(viewer, id ? "collection.update" : "collection.create", "collection", collectionId || "new", { slug: input.slug }, async (note) => {
     const result = await supabase.rpc("admin_save_collection", {
       p_id: collectionId || null,
       p_collection: { name: input.name, slug: input.slug, description: input.description, active: input.active },
@@ -532,17 +531,17 @@ export async function saveCollectionAction(
     if (isDuplicate(result.error)) return { status: "error", message: "Another collection already uses that web address." };
     if (result.error?.code === "P0002") return { status: "error", message: "That collection no longer exists." };
     if (result.error?.code === "23503") return { status: "error", message: "One of the chosen products no longer exists. Reload and try again." };
-    if (result.error || !result.data) return notSaved;
+    if (result.error) return refused(result.error, notSaved);
+    if (!result.data) return notSaved;
     collectionId = String(result.data);
-  } catch {
-    return notSaved;
-  }
-
-  await audit(viewer, id ? "collection.update" : "collection.create", "collection", collectionId, { slug: input.slug });
+    note({ entityId: collectionId });
+    return { status: "success", message: "Collection saved." };
+  });
+  if (outcome.status !== "success") return outcome;
   refreshStore();
   revalidatePath("/admin/collections");
   if (!id) redirect(`/admin/collections/${collectionId}?created=1`);
-  return { status: "success", message: "Collection saved." };
+  return outcome;
 }
 
 export async function deleteCollectionAction(
@@ -556,14 +555,11 @@ export async function deleteCollectionAction(
   const parsed = idSchema.safeParse({ id: formText(formData.get("id")) });
   if (!parsed.success) return { status: "error", message: firstIssue(parsed) };
 
-  try {
+  const outcome = await change(viewer, "collection.delete", "collection", parsed.data.id, {}, async () => {
     const { error } = await supabase.from("collections").delete().eq("id", parsed.data.id);
-    if (error) return notSaved;
-  } catch {
-    return notSaved;
-  }
-
-  await audit(viewer, "collection.delete", "collection", parsed.data.id);
+    return error ? refused(error, notSaved) : { status: "success", message: "Collection deleted." };
+  });
+  if (outcome.status !== "success") return outcome;
   refreshStore();
   revalidatePath("/admin/collections");
   redirect("/admin/collections?deleted=1");
@@ -594,7 +590,7 @@ export async function saveDiscountAction(
   const input = parsed.data;
 
   let discountId = id?.data.id ?? "";
-  try {
+  const outcome = await change(viewer, id ? "discount.update" : "discount.create", "discount", discountId || "new", { code: input.code, active: input.active }, async (note) => {
     const row = {
       code: input.code,
       kind: input.kind,
@@ -608,17 +604,16 @@ export async function saveDiscountAction(
       ? await supabase.from("discounts").update(row).eq("id", discountId).select("id").maybeSingle()
       : await supabase.from("discounts").insert(row).select("id").single();
     if (isDuplicate(result.error)) return { status: "error", message: "That discount code already exists." };
-    if (result.error) return notSaved;
+    if (result.error) return refused(result.error, notSaved);
     if (!result.data) return { status: "error", message: "That discount code no longer exists." };
     discountId = String(result.data.id);
-  } catch {
-    return notSaved;
-  }
-
-  await audit(viewer, id ? "discount.update" : "discount.create", "discount", discountId, { code: input.code, active: input.active });
+    note({ entityId: discountId });
+    return { status: "success", message: "Discount code saved." };
+  });
+  if (outcome.status !== "success") return outcome;
   revalidatePath("/admin/discounts");
   if (!id) redirect("/admin/discounts?created=1");
-  return { status: "success", message: "Discount code saved." };
+  return outcome;
 }
 
 export async function deleteDiscountAction(
@@ -632,14 +627,11 @@ export async function deleteDiscountAction(
   const parsed = idSchema.safeParse({ id: formText(formData.get("id")) });
   if (!parsed.success) return { status: "error", message: firstIssue(parsed) };
 
-  try {
+  const outcome = await change(viewer, "discount.delete", "discount", parsed.data.id, {}, async () => {
     const { error } = await supabase.from("discounts").delete().eq("id", parsed.data.id);
-    if (error) return notSaved;
-  } catch {
-    return notSaved;
-  }
-
-  await audit(viewer, "discount.delete", "discount", parsed.data.id);
+    return error ? refused(error, notSaved) : { status: "success", message: "Discount code deleted." };
+  });
+  if (outcome.status !== "success") return outcome;
   revalidatePath("/admin/discounts");
   redirect("/admin/discounts?deleted=1");
 }
@@ -654,6 +646,7 @@ export async function updateOrderAction(
 
   const parsed = orderUpdateSchema.safeParse({
     publicId: formText(formData.get("publicId")),
+    revision: formText(formData.get("revision")),
     status: formText(formData.get("status")),
     trackingNumber: formText(formData.get("trackingNumber")),
     adminNote: formText(formData.get("adminNote")),
@@ -661,32 +654,29 @@ export async function updateOrderAction(
   if (!parsed.success) return { status: "error", message: firstIssue(parsed) };
   const input = parsed.data;
 
-  let previous: string;
+  // The database checks the revision and the allowed steps under a lock, and
+  // saves the order and its audit entry together.
+  let result: unknown;
   try {
-    const { data: current, error: readError } = await supabase
-      .from("orders")
-      .select("id, status")
-      .eq("public_id", input.publicId)
-      .maybeSingle();
-    if (readError) return notSaved;
-    if (!current) return { status: "error", message: "That order no longer exists." };
-    previous = String(current.status);
-
-    const { error } = await supabase
-      .from("orders")
-      .update({
-        status: input.status,
-        tracking_number: input.trackingNumber,
-        admin_note: input.adminNote,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", current.id);
+    const { data, error } = await supabase.rpc("admin_update_order", {
+      p_actor_id: viewer.id,
+      p_actor_email: viewer.email,
+      p_public_id: input.publicId,
+      p_revision: input.revision,
+      p_status: input.status,
+      p_tracking_number: input.trackingNumber,
+      p_admin_note: input.adminNote,
+    });
     if (error) return notSaved;
+    result = data;
   } catch {
     return notSaved;
   }
+  if (result === "missing") return { status: "error", message: "That order no longer exists." };
+  if (result === "stale") return { status: "error", message: "This order changed since you opened it. Reload the page, then make your change again." };
+  if (result === "not_allowed") return { status: "error", message: "An order can't move to that status from here." };
+  if (result !== "updated") return notSaved;
 
-  await audit(viewer, "order.update", "order", input.publicId, { from: previous, to: input.status });
   revalidatePath("/admin/orders");
   revalidatePath(`/admin/orders/${encodeURIComponent(input.publicId)}`);
   revalidatePath("/account/orders");

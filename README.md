@@ -49,6 +49,18 @@ copy .env.example .env
 npm run dev
 ```
 
+### Local test database
+
+A private copy for testing, separate from the live one. It needs Docker Desktop and the Supabase CLI.
+
+```bash
+npm run db:local         # Start it, with test products and sign-ins
+npm run dev:local        # Run the site against it
+npm run test:db          # Test checkout, roles, exports and reports against it
+npm run db:local:reset   # Wipe it and load the test data again
+npm run db:local:stop    # Stop it, keeping its data
+```
+
 🌐 Open [http://localhost:3000](http://localhost:3000) and enjoy the vibes.
 
 ---
@@ -63,7 +75,7 @@ AUTH_DEMO_MODE=
 ```
 
 - **`BRAKMASRA_LAUNCH_MODE=on`**: Enables the public "coming-soon" release. It is a server-only fail-safe that blocks access to authentication, cart, checkout, and purchasing.
-- **`BRAKMASRA_LAUNCH_MODE=off`**: Opens the implemented account, cart and checkout screens. It does not complete payment integration: the checkout API currently fails closed until the payment adapter, order creation and inventory reservation are implemented.
+- **`BRAKMASRA_LAUNCH_MODE=off`**: Opens the implemented account, cart and checkout screens. Checkout stays closed until every Stripe and delivery value in `.env.example` is set.
 - **`AUTH_DEMO_MODE=on`**: For local testing only! With launch mode off, it creates a fake member session without hitting Supabase. (Automatically disabled in production).
 
 ---
@@ -105,9 +117,11 @@ Before going live on **Vercel**, ensure you have:
 1. [ ] Set the exact HTTPS `NEXT_PUBLIC_SITE_URL` and use Node.js 24 LTS.
 2. [ ] Keep `BRAKMASRA_LAUNCH_MODE=on` until payments, stock, and policies are ready.
 3. [ ] Add server-only Supabase secrets in Vercel, never in GitHub source. Set `BRAKMASRA_AUTH_MODE=on` only when member sign-in is ready.
-4. [ ] Apply and verify the Supabase migrations, RLS, email templates, and exact allowed callback URLs in the production project.
-5. [ ] Verify real email confirmation and the six-digit password-recovery flow. Recovery grants require a dedicated `RECOVERY_SIGNING_SECRET` (32+ random characters); there is no fallback to the Supabase secret.
-6. [ ] Verify production routes, security headers, and access controls after deployment.
+4. [ ] Apply the Supabase migrations **before** deploying the code that uses them, then verify RLS, email templates, and exact allowed callback URLs in the production project.
+5. [ ] Paste `supabase/templates/confirmation.html` into Supabase (Authentication > Emails > Confirm sign up) in the same release as the code, then verify the six-digit sign-up code and the six-digit password-recovery flow. Recovery grants require a dedicated `RECOVERY_SIGNING_SECRET` (32+ random characters); there is no fallback to the Supabase secret.
+6. [ ] For payments, add a Stripe webhook to `https://YOUR_DOMAIN/api/webhooks/stripe` with the events listed in `.env.example`, then make a test-mode purchase, a cancelled one and a refund before using live keys.
+7. [ ] Visitor rate limits need the real client address. Vercel is detected automatically; elsewhere set `TRUSTED_PROXY_PROVIDER`. Add a Vercel Firewall rate-limit rule for `/api/*` as a second layer.
+8. [ ] Verify production routes, security headers, and access controls after deployment.
 
 These are deployment checks to perform, not a claim that the remote project has already been configured. See the [security review](docs/security-review-2026-10-15.md) for local checks and outstanding development-tool advisories.
 

@@ -3,16 +3,16 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { safeRedirectPath } from "@/lib/auth";
 import { authDemoMode, authEnabled } from "@/lib/features";
+import { requireNewPassword } from "@/lib/new-password";
 import { createAuthClient } from "@/lib/supabase-auth";
 import { grantPasswordRecovery } from "@/lib/recovery-session";
 
+// New accounts are confirmed only by a code on the sign-up page. A link would
+// activate whatever password was set first, even one chosen by someone else.
 const allowedOtpTypes = new Set<EmailOtpType>([
-  "email",
   "email_change",
   "invite",
-  "magiclink",
   "recovery",
-  "signup",
 ]);
 
 export async function GET(request: NextRequest) {
@@ -44,6 +44,15 @@ export async function GET(request: NextRequest) {
       });
       error = result.error;
       verifiedRecovery = !error && rawType === "recovery";
+
+      // Someone may have signed up with this address before it was invited, and
+      // accepting would activate their password. The invited person sets a new one.
+      if (!error && rawType === "invite") {
+        if (!result.data.user || !(await requireNewPassword(supabase, result.data.user))) {
+          throw new Error("The invited account could not be secured.");
+        }
+        return NextResponse.redirect(new URL("/reset-password", request.nextUrl.origin));
+      }
     } else {
       error = new Error("Missing confirmation token.");
     }

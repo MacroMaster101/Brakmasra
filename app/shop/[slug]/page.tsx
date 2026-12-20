@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { CatalogUnavailable } from "@/components/catalog-unavailable";
 import { ProductDetails } from "@/components/product-details";
 import { getSiteUrl } from "@/lib/auth";
+import { chatOrders } from "@/lib/chat-orders";
 import { commerceEnabled } from "@/lib/features";
 import { pageMetadata } from "@/lib/seo";
-import { getCatalog, getCatalogProduct } from "@/lib/store";
+import { readCatalog } from "@/lib/store";
 
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const product = await getCatalogProduct((await params).slug);
+  const [{ slug }, catalog] = await Promise.all([params, readCatalog()]);
+  if (!catalog.available) return { title: "Shop unavailable", robots: { index: false, follow: true } };
+  const product = catalog.items.find((item) => item.slug === slug);
   if (!product) return { title: "Product not found" };
   return {
     ...pageMetadata({ title: product.name, description: product.description, path: `/shop/${product.slug}`, images: product.images.slice(0, 1) }),
@@ -21,7 +25,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params }: Props) {
   const [{ slug }, requestHeaders] = await Promise.all([params, headers()]);
   const nonce = requestHeaders.get("x-nonce") ?? undefined;
-  const catalog = await getCatalog();
+  const read = await readCatalog();
+  if (!read.available) return <div className="page-shell page-top product-page"><CatalogUnavailable /></div>;
+  const catalog = read.items;
   const product = catalog.find(item => item.slug === slug);
   if (!product) notFound();
 
@@ -51,7 +57,7 @@ export default async function ProductPage({ params }: Props) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
         />
       )}
-      <ProductDetails key={product.slug} product={product} related={catalog.filter(item => item.slug !== product.slug).sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category)).slice(0, 4)} commerceEnabled={commerceEnabled} />
+      <ProductDetails key={product.slug} product={product} chatOrders={chatOrders()} related={catalog.filter(item => item.slug !== product.slug).sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category)).slice(0, 4)} commerceEnabled={commerceEnabled} />
     </div>
   );
 }

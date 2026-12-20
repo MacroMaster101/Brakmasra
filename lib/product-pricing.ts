@@ -38,3 +38,9 @@ export function alternatePrices(regular: number, sale: number, currency: string,
   const price = alternateSalePrice(regular, sale, alternate, kind, value);
   return { prices: { [target]: price }, ...(sale < regular ? { compareAtPrices: { [target]: alternate } } : {}) };
 }
+
+/** The biggest reduction set in the Control Room, as a whole percent. Never rounded up. */
+export function bestDiscount(products: { price: number; compareAtPrice?: number }[]) {
+  return Math.max(0, ...products.map(({ price, compareAtPrice }) =>
+    compareAtPrice && compareAtPrice > price ? Math.floor(((compareAtPrice - price) / compareAtPrice) * 100) : 0));
+}

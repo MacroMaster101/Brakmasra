@@ -22,7 +22,7 @@ const data: OverviewData = {
     statuses: { pending: 1, paid: 1, fulfilled: 1, cancelled: 0, refunded: 0 },
   },
   catalog: { total: 9, active: 8, drafts: 1, archived: 0, noPhotos: [{ id: "a", name: "Naga Guard Tee" }], missingAlt: [], outOfStock: [] },
-  activity: [{ id: 1, action: "content.publish", entityType: "page", entityId: "cms:page:home", actorEmail: "dev@example.com", targetEmail: null, from: null, to: null, subject: "cms:page:home", createdAt: "2026-10-19T10:00:00Z" }],
+  activity: [{ id: 1, action: "content.publish", entityType: "page", entityId: "cms:page:home", actorEmail: "dev@example.com", targetEmail: null, from: null, to: null, subject: "cms:page:home", unconfirmed: false, createdAt: "2026-10-19T10:00:00Z" }],
 };
 
 describe("Control Room overview", () => {

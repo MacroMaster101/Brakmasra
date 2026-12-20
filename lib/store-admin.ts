@@ -3,7 +3,8 @@ import { salePriceMinor, type SaleDiscountKind } from "@/lib/product-pricing";
 
 import type { DiscountKind, ProductStatus } from "@/lib/store-admin-validation";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/orders";
-import { PRODUCT_SELECT } from "@/lib/store";
+import { readAll } from "@/lib/read-all";
+import { byStorePosition, PRODUCT_SELECT } from "@/lib/store";
 import { isAllowedProductImage } from "@/lib/store-mapping";
 import { getSupabaseServerClient } from "@/lib/supabase";
 
@@ -79,6 +80,8 @@ export type AdminOrderDetail = {
   customerEmail: string;
   shippingAddress: { label: string; value: string }[];
   paymentProvider: string;
+  /** Why a payment needs a person to look at it, or empty. */
+  paymentIssue: string;
   trackingNumber: string;
   adminNote: string;
   createdAt: string;
@@ -145,19 +148,23 @@ function adminProduct(row: Row): AdminProduct {
   };
 }
 
+type IdRow = Row & { id: string };
+
+function readProducts(supabase: NonNullable<ReturnType<typeof getSupabaseServerClient>>) {
+  return readAll<IdRow>((after, size) => {
+    const query = supabase.from("products").select(PRODUCT_SELECT).order("id").limit(size);
+    return after ? query.gt("id", after) : query;
+  });
+}
+
+const byName = (a: { name: string; id: string }, b: { name: string; id: string }) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+
 export async function listAdminProducts(): Promise<AdminProductSummary[] | null> {
   const supabase = getSupabaseServerClient();
   if (!supabase) return null;
   try {
-    const { data, error } = await supabase
-      .from("products")
-      .select(PRODUCT_SELECT)
-      .order("status", { ascending: true })
-      .order("position", { ascending: true })
-      .order("created_at", { ascending: true })
-      .limit(300);
-    if (error || !data) return null;
-    return (data as unknown as Row[]).map(adminProduct).map((product) => ({
+    const rows = (await readProducts(supabase)).sort((a, b) => text(a.status).localeCompare(text(b.status)) || byStorePosition(a, b));
+    return rows.map(adminProduct).map((product) => ({
       id: product.id,
       slug: product.slug,
       name: product.name,
@@ -191,13 +198,7 @@ export async function catalogHealth(): Promise<CatalogHealth | null> {
   const supabase = getSupabaseServerClient();
   if (!supabase) return null;
   try {
-    const { data, error } = await supabase
-      .from("products")
-      .select(PRODUCT_SELECT)
-      .order("position", { ascending: true })
-      .limit(300);
-    if (error || !data) return null;
-    const products = (data as unknown as Row[]).map(adminProduct);
+    const products = (await readProducts(supabase)).sort(byStorePosition).map(adminProduct);
     const live = products.filter((product) => product.status !== "archived");
     const pick = ({ id, name }: AdminProduct) => ({ id, name });
     return {
@@ -235,9 +236,11 @@ export async function listProductChoices(): Promise<{ id: string; name: string; 
   const supabase = getSupabaseServerClient();
   if (!supabase) return null;
   try {
-    const { data, error } = await supabase.from("products").select("id, name, status").order("name").limit(300);
-    if (error || !data) return null;
-    return (data as Row[]).map((row) => ({ id: text(row.id), name: text(row.name), status: status(row.status) }));
+    const rows = await readAll<IdRow>((after, size) => {
+      const query = supabase.from("products").select("id, name, status").order("id").limit(size);
+      return after ? query.gt("id", after) : query;
+    });
+    return rows.map((row) => ({ id: text(row.id), name: text(row.name), status: status(row.status) })).sort(byName);
   } catch {
     return null;
   }
@@ -261,9 +264,11 @@ export async function listAdminCollections(): Promise<AdminCollection[] | null> 
   const supabase = getSupabaseServerClient();
   if (!supabase) return null;
   try {
-    const { data, error } = await supabase.from("collections").select(COLLECTION_SELECT).order("name").limit(200);
-    if (error || !data) return null;
-    return (data as Row[]).map(adminCollection);
+    const rows = await readAll<IdRow>((after, size) => {
+      const query = supabase.from("collections").select(COLLECTION_SELECT).order("id").limit(size);
+      return after ? query.gt("id", after) : query;
+    });
+    return rows.map(adminCollection).sort(byName);
   } catch {
     return null;
   }
@@ -300,9 +305,11 @@ export async function listAdminDiscounts(): Promise<AdminDiscount[] | null> {
   const supabase = getSupabaseServerClient();
   if (!supabase) return null;
   try {
-    const { data, error } = await supabase.from("discounts").select(DISCOUNT_SELECT).order("code").limit(300);
-    if (error || !data) return null;
-    return (data as Row[]).map(adminDiscount);
+    const rows = await readAll<IdRow>((after, size) => {
+      const query = supabase.from("discounts").select(DISCOUNT_SELECT).order("id").limit(size);
+      return after ? query.gt("id", after) : query;
+    });
+    return rows.map(adminDiscount).sort((a, b) => a.code.localeCompare(b.code));
   } catch {
     return null;
   }
@@ -339,7 +346,7 @@ export async function getAdminOrder(publicId: string): Promise<AdminOrderDetail 
   try {
     const { data, error } = await supabase
       .from("orders")
-      .select("id, public_id, status, currency, subtotal_minor, shipping_minor, tax_minor, total_minor, customer_email, shipping_address, payment_provider, tracking_number, admin_note, created_at, updated_at, order_items(id, product_name, variant_label, quantity, unit_price_minor)")
+      .select("id, public_id, status, currency, subtotal_minor, shipping_minor, tax_minor, total_minor, customer_email, shipping_address, payment_provider, payment_issue, tracking_number, admin_note, created_at, updated_at, order_items(id, product_name, variant_label, quantity, unit_price_minor)")
       .eq("public_id", publicId)
       .maybeSingle();
     if (error) return null;
@@ -359,6 +366,7 @@ export async function getAdminOrder(publicId: string): Promise<AdminOrderDetail 
       customerEmail: text(row.customer_email),
       shippingAddress: addressLines(row.shipping_address),
       paymentProvider: text(row.payment_provider),
+      paymentIssue: text(row.payment_issue),
       trackingNumber: text(row.tracking_number),
       adminNote: text(row.admin_note),
       createdAt: text(row.created_at),

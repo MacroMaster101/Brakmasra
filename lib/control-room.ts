@@ -9,13 +9,12 @@ import {
   type MessageStatus,
   type SubscriberStatus,
 } from "@/lib/control-room-validation";
-import { bucketByDay, DASHBOARD_DAYS, recentDays, seriesStart, type DayPoint } from "@/lib/dashboard-series";
+import { DASHBOARD_DAYS, recentDays, seriesStart, type DayPoint } from "@/lib/dashboard-series";
 import { memberFromUser } from "@/lib/member";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/orders";
 import { parseRole, type MemberRole } from "@/lib/roles";
 import { getSupabaseServerClient } from "@/lib/supabase";
 import type { ProductSale } from "@/lib/dashboard-sales";
-import { storeDay } from "@/lib/dashboard-series";
 import { isAllowedProductImage } from "@/lib/store-mapping";
 
 // Control Room reads. Every table here has RLS with no policies, so only the
@@ -58,6 +57,8 @@ export type AuditEntry = {
   to: string | null;
   /** What was changed, such as a product slug or a discount code, when the log recorded one. */
   subject: string | null;
+  /** The change was started but never confirmed, so someone should check what really happened. */
+  unconfirmed: boolean;
   createdAt: string;
 };
 
@@ -161,8 +162,7 @@ export async function listOrders(): Promise<AdminOrder[] | null> {
   }
 }
 
-// Overview charts. Each read is capped; the overview only ever charts the last 30 days.
-const ACTIVITY_ROW_LIMIT = 5000;
+// Overview charts. The database adds up each day, so busy months are never cut short.
 
 export type OrderActivity = {
   orders: DayPoint[];
@@ -173,87 +173,68 @@ export type OrderActivity = {
   statuses: Record<OrderStatus, number>;
 };
 
-async function rowsSince(table: string, columns: string, timeColumn: string, since: string) {
+type DailyReport = "dashboard_orders_by_day" | "dashboard_signups_by_day" | "dashboard_messages_by_day" | "dashboard_product_sales";
+
+async function dailyReport(name: DailyReport, now: Date) {
   const supabase = getSupabaseServerClient();
   if (!supabase) return null;
   try {
-    const { data, error } = await supabase
-      .from(table)
-      .select(columns)
-      .gte(timeColumn, since)
-      .order(timeColumn, { ascending: true })
-      .limit(ACTIVITY_ROW_LIMIT);
-    return error || !data ? null : (data as unknown as Record<string, unknown>[]);
+    const { data, error } = await supabase.rpc(name, { p_since: seriesStart(DASHBOARD_DAYS, now) });
+    return error || !Array.isArray(data) ? null : (data as Record<string, unknown>[]);
   } catch {
     return null;
   }
 }
 
+/** One point per day of the window. Rows already carry their store-time day. */
+function seriesOf(rows: Record<string, unknown>[], field: string, now: Date): DayPoint[] {
+  const totals = new Map<string, number>();
+  for (const row of rows) totals.set(text(row.day), (totals.get(text(row.day)) ?? 0) + (Number(row[field]) || 0));
+  return recentDays(DASHBOARD_DAYS, now).map((day) => ({ day, value: totals.get(day) ?? 0 }));
+}
+
 export async function orderActivity(now = new Date()): Promise<OrderActivity | null> {
-  const days = recentDays(DASHBOARD_DAYS, now);
   const [rows, counts] = await Promise.all([
-    rowsSince("orders", "status, currency, total_minor, created_at", "created_at", seriesStart(DASHBOARD_DAYS, now)),
+    dailyReport("dashboard_orders_by_day", now),
     Promise.all(ORDER_STATUSES.map((status) => countRows("orders", "status", [status]))),
   ]);
   if (!rows || counts.some((count) => count === null)) return null;
 
-  const paid = rows.filter((row) => row.status === "paid" || row.status === "fulfilled");
   // Revenue is charted in the currency most paid orders use.
   const tally = new Map<string, number>();
-  for (const row of paid) {
-    const code = text(row.currency).trim().toUpperCase() || "LKR";
-    tally.set(code, (tally.get(code) ?? 0) + 1);
-  }
-  const currency = [...tally].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "LKR";
+  for (const row of rows) tally.set(text(row.currency), (tally.get(text(row.currency)) ?? 0) + Number(row.paid));
+  const [top] = [...tally].sort((a, b) => b[1] - a[1]);
+  const currency = top && top[1] > 0 ? top[0] : "LKR";
 
   return {
-    orders: bucketByDay(rows, (row) => text(row.created_at), days),
-    revenueMinor: bucketByDay(
-      paid.filter((row) => (text(row.currency).trim().toUpperCase() || "LKR") === currency),
-      (row) => text(row.created_at),
-      days,
-      (row) => Number(row.total_minor) || 0,
-    ),
+    orders: seriesOf(rows, "orders", now),
+    revenueMinor: seriesOf(rows.filter((row) => row.currency === currency), "revenue_minor", now),
     currency,
     statuses: Object.fromEntries(ORDER_STATUSES.map((status, index) => [status, counts[index] ?? 0])) as Record<OrderStatus, number>,
   };
 }
 
 export async function subscriberActivity(now = new Date()): Promise<DayPoint[] | null> {
-  const rows = await rowsSince("newsletter_subscribers", "consented_at, status", "consented_at", seriesStart(DASHBOARD_DAYS, now));
-  if (!rows) return null;
-  return bucketByDay(rows.filter((row) => row.status !== "unsubscribed"), (row) => text(row.consented_at), recentDays(DASHBOARD_DAYS, now));
+  const rows = await dailyReport("dashboard_signups_by_day", now);
+  return rows && seriesOf(rows, "total", now);
 }
 
 /** Paid product units only; callers must require view_orders. No customer data is returned. */
 export async function productSalesActivity(now = new Date()): Promise<ProductSale[] | null> {
-  const supabase = getSupabaseServerClient();
-  if (!supabase) return null;
-  try {
-    const { data, error } = await supabase.from("orders")
-      .select("status, created_at, order_items(product_name, quantity, variant_id, product_variants(product_id, products(id, name, slug, product_images(url, position))))")
-      .in("status", ["paid", "fulfilled"]).gte("created_at", seriesStart(DASHBOARD_DAYS, now))
-      .order("created_at", { ascending: false }).limit(ACTIVITY_ROW_LIMIT + 1);
-    if (error || !data || data.length > ACTIVITY_ROW_LIMIT) return null;
-    const relation = (value: unknown): Record<string, unknown> => (Array.isArray(value) ? value[0] : value) as Record<string, unknown> ?? {};
-    return data.flatMap(row => {
-      const day = storeDay(row.created_at);
-      if (!day) return [];
-      return row.order_items.flatMap(item => {
-        const variant = relation(item.product_variants);
-        const product = relation(variant.products);
-        const images = Array.isArray(product.product_images) ? product.product_images as Record<string, unknown>[] : [];
-        const image = images.filter(image => isAllowedProductImage(text(image.url), process.env.SUPABASE_URL)).sort((a, b) => Number(a.position) - Number(b.position))[0];
-        return [{ day, productId: text(product.id) || text(item.variant_id), name: text(product.name) || text(item.product_name), href: product.id ? `/admin/products/${encodeURIComponent(text(product.id))}` : null, image: image ? text(image.url) : null, quantity: Number(item.quantity) }];
-      });
-    });
-  } catch { return null; }
+  const rows = await dailyReport("dashboard_product_sales", now);
+  return rows && rows.map((row) => ({
+    day: text(row.day),
+    productId: text(row.productId),
+    name: text(row.name),
+    href: `/admin/products/${encodeURIComponent(text(row.productId))}`,
+    image: (Array.isArray(row.images) ? row.images.map(text) : []).find((url) => isAllowedProductImage(url, process.env.SUPABASE_URL)) ?? null,
+    quantity: Number(row.quantity),
+  }));
 }
 
 export async function messageActivity(now = new Date()): Promise<DayPoint[] | null> {
-  const rows = await rowsSince("contact_messages", "created_at, status", "created_at", seriesStart(DASHBOARD_DAYS, now));
-  if (!rows) return null;
-  return bucketByDay(rows.filter((row) => row.status !== "spam"), (row) => text(row.created_at), recentDays(DASHBOARD_DAYS, now));
+  const rows = await dailyReport("dashboard_messages_by_day", now);
+  return rows && seriesOf(rows, "total", now);
 }
 
 export async function listSubscribers(): Promise<Subscriber[] | null> {
@@ -362,7 +343,9 @@ export async function recentAuditLogs(limit = 20): Promise<AuditEntry[] | null> 
   try {
     const { data, error } = await supabase
       .from("admin_audit_logs")
-      .select("id, action, entity_type, entity_id, metadata, created_at")
+      .select("id, action, entity_type, entity_id, metadata, outcome, created_at")
+      // Refused changes changed nothing, so they are not activity.
+      .neq("outcome", "failed")
       .order("created_at", { ascending: false })
       .limit(limit);
     if (error || !data) return null;
@@ -379,6 +362,7 @@ export async function recentAuditLogs(limit = 20): Promise<AuditEntry[] | null> 
         from: optional(metadata.from),
         to: optional(metadata.to),
         subject: optional(metadata.slug) ?? optional(metadata.code) ?? (row.entity_type === "page" || row.entity_type === "post" ? optional(row.entity_id) : null),
+        unconfirmed: row.outcome === "started",
         createdAt: text(row.created_at),
       };
     });

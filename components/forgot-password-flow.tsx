@@ -14,7 +14,7 @@ type AuthAction = (state: AuthActionState, formData: FormData) => Promise<AuthAc
 const initialState: AuthActionState = { message: "", status: "idle" };
 
 /** Counts down from the cooldown; remount it (new key) after every successful send. */
-function ResendButton({ pending }: { pending: boolean }) {
+export function ResendButton({ pending }: { pending: boolean }) {
   const { t } = useLanguage();
   const [secondsLeft, setSecondsLeft] = useState(RESEND_COOLDOWN_SECONDS);
 

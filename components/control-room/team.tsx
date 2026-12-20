@@ -26,6 +26,7 @@ function RoleChangeForm({ account, showCurrent = false }: { account: FoundAccoun
   return (
     <form className="cr-inline-form" action={formAction}>
       <input type="hidden" name="userId" value={current.id} />
+      <input type="hidden" name="currentRole" value={choiceFromRole(current.role)} />
       {showCurrent && (
         <p className="cr-current-role">
           <span>{t.crRole}</span>

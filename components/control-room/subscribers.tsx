@@ -1,11 +1,12 @@
 "use client";
 
+import { useActionState } from "react";
 import { Download, MailX } from "lucide-react";
 
 import { deleteSubscriberAction } from "@/app/admin/actions";
 
-import { EmptyState, SectionGate, SectionPanel, StatusPill } from "@/components/control-room/shared";
-import { DeleteForm } from "@/components/control-room/store-shared";
+import { ActionStatus, EmptyState, SectionGate, SectionPanel, StatusPill } from "@/components/control-room/shared";
+import { DeleteForm, idleState } from "@/components/control-room/store-shared";
 import { useLanguage } from "@/components/language-provider";
 import type { Subscriber, SubscriberCounts } from "@/lib/control-room";
 import { SUBSCRIBER_STATUSES, type SectionData, type SubscriberStatus } from "@/lib/control-room-validation";
@@ -16,6 +17,25 @@ const statusLabels: Record<SubscriberStatus, TextKey> = {
   active: "crSubStatusActive",
   unsubscribed: "crSubStatusUnsubscribed",
 };
+
+/** For a removal request: works for any address, not only the newest ones listed below. */
+function RemoveByEmail() {
+  const { t } = useLanguage();
+  const [state, formAction, pending] = useActionState(deleteSubscriberAction, idleState);
+  return (
+    <form className="cr-find-form" action={formAction}>
+      <label>
+        <span>{t.crsRemoveByEmail}</span>
+        <input type="email" name="email" required maxLength={254} autoComplete="off" spellCheck={false} />
+      </label>
+      <button className="button button-secondary" type="submit" disabled={pending}>
+        <MailX aria-hidden="true" />
+        {pending ? t.crsDeleting : t.crsRemove}
+      </button>
+      <ActionStatus state={state} />
+    </form>
+  );
+}
 
 export type SubscribersData = { subscribers: Subscriber[]; counts: SubscriberCounts | null };
 
@@ -28,11 +48,17 @@ export function ControlRoomSubscribers({ data, canManage }: { data: SectionData<
       title="crSubscribersTitle"
       desc="crSubscribersDesc"
       actions={canManage && data.kind === "ready" && data.data.subscribers.length > 0 ? (
-        // A plain link: the download is checked again on the server.
-        <a className="button button-secondary" href="/admin/subscribers/export" download>
-          <Download aria-hidden="true" />
-          {t.crsExportCsv}
-        </a>
+        // Plain links: the download is checked again on the server.
+        <>
+          <a className="button button-secondary" href="/admin/subscribers/export" download>
+            <Download aria-hidden="true" />
+            {t.crsExportConfirmed}
+          </a>
+          <a className="button button-secondary" href="/admin/subscribers/export?list=all" download>
+            <Download aria-hidden="true" />
+            {t.crsExportAll}
+          </a>
+        </>
       ) : null}
     >
       <SectionGate data={data}>
@@ -48,6 +74,8 @@ export function ControlRoomSubscribers({ data, canManage }: { data: SectionData<
                 ))}
               </ul>
             )}
+            <p className="cms-notice">{t.crSubscribersWaitlistNote}</p>
+            {canManage && <RemoveByEmail />}
             {subscribers.length === 0
               ? <EmptyState icon={MailX} title="crSubscribersEmpty" desc="crSubscribersEmptyDesc" />
               : (

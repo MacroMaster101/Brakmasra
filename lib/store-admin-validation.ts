@@ -265,6 +265,8 @@ export type DiscountInput = z.output<typeof discountSchema>;
 
 export const orderUpdateSchema = z.object({
   publicId: z.string().trim().min(1, invalid).max(64, invalid),
+  /** When the order was last changed, as the page showed it. */
+  revision: z.string().datetime({ offset: true, message: invalid }),
   status: z.enum(ORDER_STATUS_VALUES, { message: invalid }),
   trackingNumber: optionalText(100),
   adminNote: optionalText(1000),

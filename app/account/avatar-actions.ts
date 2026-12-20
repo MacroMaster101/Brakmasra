@@ -12,12 +12,12 @@ import {
   AVATAR_UPLOAD_MAX_BYTES,
   avatarPathFor,
   detectImageType,
-  isOwnAvatarPath,
 } from "@/lib/avatar";
 import { authDemoMode, authEnabled } from "@/lib/features";
 import { getCurrentMember } from "@/lib/member";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientAddress } from "@/lib/request";
+import { deleteStoredFiles } from "@/lib/storage-cleanup";
 import { getSupabaseServerClient } from "@/lib/supabase";
 
 const closed: AccountActionState = { status: "error", message: "Member access is coming soon." };
@@ -25,6 +25,9 @@ const demoSaved: AccountActionState = { status: "success", message: "Preview mod
 const signInAgain: AccountActionState = { status: "error", message: "Sign in again to continue." };
 const tooManyAttempts: AccountActionState = { status: "error", message: "Too many attempts. Wait a few minutes and try again." };
 const unavailable: AccountActionState = { status: "error", message: "Profile photos are unavailable right now. Please try again." };
+
+// Browsers and the CDN may show a deleted photo for this long, so keep it short.
+const PHOTO_CACHE_SECONDS = "300";
 
 type Admin = NonNullable<ReturnType<typeof getSupabaseServerClient>>;
 
@@ -63,13 +66,18 @@ async function ensureBucket(admin: Admin) {
   return !error || /exist/i.test(error.message);
 }
 
-/** Deletes the member's stored photos, except `keep`. */
-async function removeStoredPhotos(admin: Admin, userId: string, keep?: string) {
-  const { data } = await admin.storage.from(AVATAR_BUCKET).list(userId, { limit: 100 });
-  const paths = (data ?? [])
-    .map((item) => `${userId}/${item.name}`)
-    .filter((path) => path !== keep && isOwnAvatarPath(userId, path));
-  if (paths.length) await admin.storage.from(AVATAR_BUCKET).remove(paths);
+/**
+ * Points the account at `path` (null for no photo) and deletes the photo it
+ * replaced. The database queues that exact file in the same step, so if the
+ * delete fails here the daily job tries again. Returns false if nothing
+ * changed, and throws when there was no answer, because then it may have.
+ */
+async function replacePhoto(admin: Admin, userId: string, path: string | null) {
+  const { data: previous, error } = await admin.rpc("set_avatar_path", { p_user_id: userId, p_path: path });
+  if (error && !error.code) throw new Error("The database did not answer.");
+  if (error) return false;
+  if (typeof previous === "string" && previous) await deleteStoredFiles(admin, AVATAR_BUCKET, [previous]);
+  return true;
 }
 
 export async function uploadAvatarAction(
@@ -104,18 +112,16 @@ export async function uploadAvatarAction(
     const path = avatarPathFor(member.id);
     const { error: uploadError } = await admin.storage
       .from(AVATAR_BUCKET)
-      .upload(path, photo, { contentType: "image/webp", cacheControl: "31536000", upsert: false });
+      .upload(path, photo, { contentType: "image/webp", cacheControl: PHOTO_CACHE_SECONDS, upsert: false });
     if (uploadError) return unavailable;
 
     // app_metadata only changes on the server, so members can't point it elsewhere.
-    const { error } = await admin.auth.admin.updateUserById(member.id, { app_metadata: { avatar_path: path } });
-    if (error) {
-      await admin.storage.from(AVATAR_BUCKET).remove([path]);
+    if (!(await replacePhoto(admin, member.id, path))) {
+      await deleteStoredFiles(admin, AVATAR_BUCKET, [path]);
       return unavailable;
     }
-
-    await removeStoredPhotos(admin, member.id, path);
   } catch {
+    // Any file left behind is found and deleted by the daily job.
     return unavailable;
   }
 
@@ -137,9 +143,7 @@ export async function removeAvatarAction(): Promise<AccountActionState> {
   if (!admin) return unavailable;
 
   try {
-    const { error } = await admin.auth.admin.updateUserById(member.id, { app_metadata: { avatar_path: null } });
-    if (error) return unavailable;
-    await removeStoredPhotos(admin, member.id);
+    if (!(await replacePhoto(admin, member.id, null))) return unavailable;
   } catch {
     return unavailable;
   }

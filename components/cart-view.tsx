@@ -12,8 +12,10 @@ import { cartSubtotalInCurrency } from "@/lib/cart-currency";
 import { MAX_LINE_QUANTITY } from "@/lib/catalog";
 import { useCurrency } from "@/components/currency-provider";
 import { CurrencyConversionNote } from "@/components/currency-switcher";
+import { WhatsAppOrder } from "@/components/whatsapp-order";
 
-export function CartView() {
+/** `chatOrders` is on while card payment is not set up, so the order goes to WhatsApp instead. */
+export function CartView({ chatOrders = false }: { chatOrders?: boolean }) {
   const { hydrated, lines, update, remove } = useCart();
   const { t } = useLanguage();
 
@@ -26,7 +28,7 @@ export function CartView() {
       {!hydrated ? (
         <CartLoadingState embedded />
       ) : lines.length ? (
-        <CartLines lines={lines} update={update} remove={remove} />
+        <CartLines lines={lines} update={update} remove={remove} chatOrders={chatOrders} />
       ) : (
         <div className="cart-empty">
           <span className="cart-empty-icon"><ShoppingBag aria-hidden="true" /></span>
@@ -41,7 +43,7 @@ export function CartView() {
 
 type CartState = ReturnType<typeof useCart>;
 
-function CartLines({ lines, update, remove }: Pick<CartState, "lines" | "update" | "remove">) {
+function CartLines({ lines, update, remove, chatOrders }: Pick<CartState, "lines" | "update" | "remove"> & { chatOrders: boolean }) {
   const { t } = useLanguage();
   const { formatPrice, currency = "LKR", usdRate = null } = useCurrency();
   const subtotal = cartSubtotalInCurrency(lines, currency, usdRate);
@@ -92,11 +94,13 @@ function CartLines({ lines, update, remove }: Pick<CartState, "lines" | "update"
           <span>{t.cartSubtotal}</span>
           <strong>{total}</strong>
         </div>
-        <div className="cart-summary-line"><span>{t.cartDeliveryLabel}</span><span>{t.cartAtCheckout}</span></div>
+        <div className="cart-summary-line"><span>{t.cartDeliveryLabel}</span><span>{chatOrders ? t.waOrderDelivery : t.cartAtCheckout}</span></div>
         <div className="cart-summary-total"><span>{t.cartEstimatedTotal}</span><strong>{total}</strong></div>
-        <p>{t.cartShippingNote}</p>
+        <p>{chatOrders ? t.waOrderNote : t.cartShippingNote}</p>
         <CurrencyConversionNote />
-        <Link className="button button-primary full" href="/checkout">{t.cartContinueCheckout}<ArrowRight aria-hidden="true" /></Link>
+        {chatOrders
+          ? <WhatsAppOrder lines={lines} />
+          : <Link className="button button-primary full" href="/checkout">{t.cartContinueCheckout}<ArrowRight aria-hidden="true" /></Link>}
       </aside>
     </div>
   );

@@ -70,3 +70,12 @@
 .checkout-quote { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-block: 20px; padding-block: 16px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .checkout-quote strong { font-variant-numeric: tabular-nums; }
 .checkout-quote-note { font-size: 14px; color: var(--text-secondary); }
+
+/* Ordering through WhatsApp while card payment is not set up. Dark text keeps the brand green readable. */
+.button.whatsapp-order { gap: 10px; background: #25d366; border-color: #25d366; color: #0b2414; }
+.button.whatsapp-order:hover { background: #2ee374; border-color: #2ee374; color: #0b2414; }
+.whatsapp-order svg { width: 21px; height: 21px; flex-shrink: 0; }
+.chat-order-lines { display: grid; gap: 12px; margin: 20px 0 0; padding: 0; list-style: none; }
+.chat-order-lines li { display: flex; justify-content: space-between; gap: 16px; color: var(--text-secondary); }
+.chat-order-lines strong { display: block; color: var(--text); font-weight: 600; }
+.checkout-form .whatsapp-order, .checkout-form > .button-primary { margin-top: 16px; }

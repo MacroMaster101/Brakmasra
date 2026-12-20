@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, PackageOpen } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useTransition } from "react";
+import { ArrowRight, PackageOpen, RefreshCw } from "lucide-react";
 
 import { useLanguage } from "@/components/language-provider";
 import { formatMoney } from "@/lib/cart";
@@ -16,8 +18,24 @@ const statusLabels: Record<OrderStatus, TextKey> = {
   refunded: "accountOrderStatusRefunded",
 };
 
-export function OrdersList({ orders }: { orders: MemberOrder[] }) {
+/** `orders` is null when they could not be read, which must not look like having none. */
+export function OrdersList({ orders }: { orders: MemberOrder[] | null }) {
   const { t, lang } = useLanguage();
+  const router = useRouter();
+  const [retrying, startRetry] = useTransition();
+
+  if (orders === null) {
+    return (
+      <section className="account-orders account-orders-empty" role="alert">
+        <PackageOpen aria-hidden="true" />
+        <h2>{t.accountOrdersUnavailable}</h2>
+        <p>{t.accountOrdersUnavailableDesc}</p>
+        <button className="button button-primary" type="button" disabled={retrying} onClick={() => startRetry(() => router.refresh())}>
+          {t.errorRetry} <RefreshCw aria-hidden="true" />
+        </button>
+      </section>
+    );
+  }
 
   if (orders.length === 0) {
     return (

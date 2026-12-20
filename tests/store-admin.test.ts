@@ -130,8 +130,9 @@ describe("store form rules", () => {
   });
 
   it("accepts only known order statuses", () => {
-    expect(orderUpdateSchema.safeParse({ publicId: "BRK-1001", status: "fulfilled", trackingNumber: "", adminNote: "" }).success).toBe(true);
-    expect(orderUpdateSchema.safeParse({ publicId: "BRK-1001", status: "shipped", trackingNumber: "", adminNote: "" }).success).toBe(false);
+    expect(orderUpdateSchema.safeParse({ publicId: "BRK-1001", revision: "2026-12-20T10:00:00.123456+00:00", status: "fulfilled", trackingNumber: "", adminNote: "" }).success).toBe(true);
+    expect(orderUpdateSchema.safeParse({ publicId: "BRK-1001", revision: "2026-12-20T10:00:00.123456+00:00", status: "shipped", trackingNumber: "", adminNote: "" }).success).toBe(false);
+    expect(orderUpdateSchema.safeParse({ publicId: "BRK-1001", status: "fulfilled", trackingNumber: "", adminNote: "" }).success).toBe(false);
   });
 
   it("stops spreadsheet formulas in exported cells", () => {
@@ -184,6 +185,16 @@ describe("store catalog mapping", () => {
     expect(product.preview).toBe(true);
     expect(product.featured).toBe(true);
     expect(product.si).toEqual({ description: "ටී-ෂර්ට්", fabric: "Cotton", care: ["සෝදන්න"] });
+  });
+
+  it("leads bundled tees with the printed back, then the plain front", () => {
+    const photos = (...urls: string[]) => productFromRow({ ...row, slug: "caged-freedom-tee", product_images: urls.map((url, position) => ({ url, alt_text: null, position })) }, supabaseUrl).images;
+    const misprint = `${supabaseUrl}/storage/v1/object/public/product-images/32149a77-c59f-4ee3-a45d-931fdd3ea0f0/1793514376227-3cc81426.webp`;
+    const staffPhoto = `${supabaseUrl}/storage/v1/object/public/product-images/a/2.webp`;
+    const expected = ["/images/models/caged-freedom.webp", "/images/models/front-man-black.webp", "/images/worn/caged-freedom.webp", "/images/worn/front-black.webp", "/images/hanger/caged-freedom.webp", "/images/hanger/front-black.webp", "/images/hanger/sleeve-black.webp"];
+    expect(photos("/images/models/caged-freedom.webp")).toEqual(expected);
+    expect(photos(misprint, staffPhoto)).toEqual([...expected, staffPhoto]);
+    expect(photos(staffPhoto, "/images/models/caged-freedom.webp")).toEqual([staffPhoto, "/images/models/caged-freedom.webp"]);
   });
 
   it("only shows photos from this site or its own storage bucket", () => {

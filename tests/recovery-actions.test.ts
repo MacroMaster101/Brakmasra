@@ -4,6 +4,8 @@ const mocks = vi.hoisted(() => ({
   getClaims: vi.fn(), verifyOtp: vi.fn(), updateUser: vi.fn(),
   grant: vi.fn(), has: vi.fn(), clear: vi.fn(), rateLimit: vi.fn(),
 }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase", () => ({ getSupabaseServerClient: () => null }));
 vi.mock("@/lib/features", () => ({ authEnabled: true, authDemoMode: false }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));

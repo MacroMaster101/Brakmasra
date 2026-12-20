@@ -15,6 +15,11 @@ export type CartLine = {
 export const cartKey = "brakmasra-cart-v1";
 const MAX_STORED_LINES = 100;
 
+/** A photo shipped with the site, or one uploaded in the Control Room. */
+function isCartImage(image: string) {
+  return image.startsWith("/images/") || /^https:\/\/[^/?#]+\/storage\/v1\/object\/public\/product-images\//.test(image);
+}
+
 function isCartLine(value: unknown): value is CartLine {
   if (!value || typeof value !== "object") return false;
   const line = value as Partial<CartLine>;
@@ -22,7 +27,7 @@ function isCartLine(value: unknown): value is CartLine {
     && typeof line.slug === "string"
     && typeof line.name === "string"
     && typeof line.image === "string"
-    && line.image.startsWith("/images/")
+    && isCartImage(line.image)
     && typeof line.size === "string"
     && typeof line.color === "string"
     && Number.isInteger(line.quantity)

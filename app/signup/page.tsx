@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { googleAuthAction, signupAction } from "@/app/auth/actions";
-import { AuthForm } from "@/components/auth-form";
+import { googleAuthAction, signupAction, verifySignupCodeAction } from "@/app/auth/actions";
 import { AuthComingSoon } from "@/components/coming-soon";
 import { AuthShell } from "@/components/auth-shell";
 import { GoogleAuthButton } from "@/components/google-auth-button";
+import { SignupFlow } from "@/components/signup-flow";
 import { Translated } from "@/components/translated";
 import { authDemoMode, authEnabled } from "@/lib/features";
 import { createAuthClient } from "@/lib/supabase-auth";
@@ -38,35 +38,39 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
         : null;
 
   return (
-    <AuthShell compact titleKey="signupTitle" descriptionKey="signupDesc">
-      {noticeKey && (
-        <p className="auth-page-notice" role="status">
-          <Translated k={noticeKey} />
+    <AuthShell compact>
+      <SignupFlow
+        signupAction={signupAction}
+        verifyAction={verifySignupCodeAction}
+        google={
+          <>
+            {noticeKey && (
+              <p className="auth-page-notice" role="status">
+                <Translated k={noticeKey} />
+              </p>
+            )}
+            <GoogleAuthButton action={googleAuthAction} next="/" returnTo="/signup" />
+          </>
+        }
+      >
+        <p className="auth-legal">
+          <Translated k="signupLegalPrefix" />{" "}
+          <Link href="/terms">
+            <Translated k="legalTerms" />
+          </Link>{" "}
+          <Translated k="signupLegalAnd" />{" "}
+          <Link href="/privacy">
+            <Translated k="legalPrivacy" />
+          </Link>
+          <Translated k="signupLegalSuffix" />
         </p>
-      )}
-      <GoogleAuthButton
-        action={googleAuthAction}
-        next="/"
-        returnTo="/signup"
-      />
-      <AuthForm action={signupAction} mode="signup" />
-      <p className="auth-legal">
-        <Translated k="signupLegalPrefix" />{" "}
-        <Link href="/terms">
-          <Translated k="legalTerms" />
-        </Link>{" "}
-        <Translated k="signupLegalAnd" />{" "}
-        <Link href="/privacy">
-          <Translated k="legalPrivacy" />
-        </Link>
-        <Translated k="signupLegalSuffix" />
-      </p>
-      <p className="auth-switch">
-        <Translated k="signupHaveAccount" />{" "}
-        <Link href="/login">
-          <Translated k="signupSignIn" />
-        </Link>
-      </p>
+        <p className="auth-switch">
+          <Translated k="signupHaveAccount" />{" "}
+          <Link href="/login">
+            <Translated k="signupSignIn" />
+          </Link>
+        </p>
+      </SignupFlow>
     </AuthShell>
   );
 }

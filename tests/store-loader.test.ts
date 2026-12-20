@@ -3,11 +3,11 @@ const mocks = vi.hoisted(() => ({ client: vi.fn(), result: { data: [] as unknown
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 vi.mock("@/lib/supabase", () => ({ getSupabaseServerClient: mocks.client }));
-import { getCatalog, getCatalogCollections } from "@/lib/store";
+import { getCatalog, getCatalogCollections, readCatalog } from "@/lib/store";
 import { products } from "@/data/products";
 beforeEach(() => {
   mocks.result = { data: [], error: null }; mocks.eq.mockClear();
-  const query = { select: () => query, eq: (key: string, value: unknown) => { mocks.eq(key,value); return query; }, order: () => query, limit: async () => mocks.result };
+  const query = { select: () => query, eq: (key: string, value: unknown) => { mocks.eq(key,value); return query; }, order: () => query, limit: () => query, gt: () => query, then: (done: (value: unknown) => void) => done(mocks.result) };
   mocks.client.mockReturnValue({ from: () => query });
 });
 describe("merchant catalogue changes", () => {
@@ -15,7 +15,8 @@ describe("merchant catalogue changes", () => {
     expect(await getCatalog()).toEqual([]); expect(mocks.eq).toHaveBeenCalledWith("status","active");
   });
   it("does not resurrect bundled products during a database failure", async () => {
-    mocks.result.error = { code:"connection" }; expect(await getCatalog()).toEqual([]);
+    vi.spyOn(console, "error").mockImplementation(() => {}); mocks.result.error = { code:"connection" }; expect(await getCatalog()).toEqual([]);
+    expect(await readCatalog()).toEqual({ available: false, items: [] });
   });
   it("shows exactly the photos saved for a product, so a removed photo stays removed", async () => {
     const [starter] = products;

@@ -10,7 +10,7 @@ import { useLanguage } from "@/components/language-provider";
 import { formatMoney } from "@/lib/cart";
 import type { SectionData } from "@/lib/control-room-validation";
 import { formatDate } from "@/lib/i18n";
-import { ORDER_STATUS_VALUES } from "@/lib/order-status";
+import { nextOrderStatuses } from "@/lib/order-status";
 import type { AdminOrderDetail } from "@/lib/store-admin";
 
 function OrderManageForm({ order, canManage, reset }: { order: AdminOrderDetail; canManage: boolean; reset: () => void }) {
@@ -19,13 +19,14 @@ function OrderManageForm({ order, canManage, reset }: { order: AdminOrderDetail;
   return (
     <form className="crs-form" action={formAction} onSubmit={onSubmit}>
       <input type="hidden" name="publicId" value={order.publicId} />
+      <input type="hidden" name="revision" value={order.updatedAt} />
       <fieldset className="crs-fieldset" disabled={!canManage || pending}>
         <legend>{t.crsFulfilment}</legend>
           <div className="crs-section-fields">
         <div className="crs-grid">
-          <Field label="crStatus" hint="crsOrderStatusHint">
-            <RoundedSelect name="status" defaultValue={order.status}>
-              {ORDER_STATUS_VALUES.map((value) => <option key={value} value={value}>{t[orderStatusLabels[value]]}</option>)}
+          <Field label="crStatus" hint={order.paymentProvider ? "crsOrderOnlineHint" : "crsOrderStatusHint"}>
+            <RoundedSelect key={order.status} name="status" defaultValue={order.status}>
+              {nextOrderStatuses(order.status, Boolean(order.paymentProvider)).map((value) => <option key={value} value={value}>{t[orderStatusLabels[value]]}</option>)}
             </RoundedSelect>
           </Field>
           <Field label="crsTracking" hint="crsTrackingHint">
@@ -56,6 +57,11 @@ export function ControlRoomOrderDetail({ data, canManage }: { data: SectionData<
               desc="crsOrderDesc"
               actions={<StatusPill tone={order.status}>{t[orderStatusLabels[order.status]]}</StatusPill>}
             >
+              {order.paymentIssue && (
+                <p className="crs-notice is-error" role="alert">
+                  {order.paymentIssue === "stock_unavailable" ? t.crsIssueStock : t.crsIssueAmount}
+                </p>
+              )}
               <dl className="crs-facts">
                 <div><dt>{t.accountOrderNumber}</dt><dd className="cr-mono">{order.publicId}</dd></div>
                 <div><dt>{t.accountOrderPlaced}</dt><dd><time dateTime={order.createdAt}>{formatDate(order.createdAt, lang)}</time></dd></div>

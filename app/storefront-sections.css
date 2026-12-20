@@ -1,0 +1,215 @@
+/* Section fixes. Loaded after the other storefront files, so these win on equal selectors. */
+
+/* Home hero: the arrows sit beside the dots, clear of the title and the models. */
+@media (min-width: 992px) {
+  .campaign-hero .campaign-side-arrow:is(.campaign-prev, .campaign-next) {
+    top: auto;
+    bottom: 4px;
+    width: 44px;
+    height: 44px;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+  }
+  .campaign-hero .campaign-side-arrow.campaign-prev { left: calc(50% - 112px); }
+  .campaign-hero .campaign-side-arrow.campaign-next { right: calc(50% - 112px); }
+}
+
+/* The cut-out models stand on the bottom edge of the hero, and that edge dissolves
+   into the page, so there is no cut line and no strip of scenery under them. */
+.campaign-photograph img,
+.campaign-stage[data-slide="0"] .campaign-photograph img,
+.about-campaign-picture img { object-position: right bottom !important; }
+@media (min-width: 992px) {
+  :is(.campaign-stage, .about-campaign)::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: auto 0 0;
+    height: clamp(100px, 16svh, 180px);
+    background: linear-gradient(to top, var(--background) 4%, color-mix(in srgb, var(--background) 82%, transparent) 26%, color-mix(in srgb, var(--background) 38%, transparent) 58%, transparent);
+    pointer-events: none;
+  }
+  :is(.campaign-inner, .about-campaign-inner) { position: relative; z-index: 2; }
+}
+@media (min-width: 768px) and (max-width: 991px) {
+  .campaign-photograph, .about-campaign-picture { mask-image: linear-gradient(to bottom, #000 80%, transparent); }
+}
+
+/* Home editorial: a square crop keeps the photo and its text on one screen. */
+.editorial-image { aspect-ratio: 1; }
+/* The pair stand in the right-hand part of a wide photo. */
+.editorial-image img { object-fit: cover; object-position: 93% center; }
+
+/* Lookbook: each photo keeps its own shape on one shared row. */
+.lookbook-grid a { aspect-ratio: auto; height: clamp(340px, 35vw, 560px); }
+/* The second row is the photo shoot, in its own 3:4 shape so nobody is cut off. */
+.lookbook-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.lookbook-grid a { grid-column: span 3; }
+.lookbook-grid a:nth-child(2) { grid-column: span 6; }
+.lookbook-grid a:nth-child(n + 4) { grid-column: span 4; height: auto; aspect-ratio: 3 / 4; }
+.lookbook-grid img { object-fit: cover; object-position: center top; }
+
+/* The merchant's hanger photos drift past. */
+.shirt-wall { display: flex; overflow: hidden; padding-bottom: var(--section-space); }
+.shirt-wall-row { display: flex; flex-shrink: 0; gap: 16px; padding-right: 16px; animation: shirt-wall 70s linear infinite; }
+.shirt-wall:is(:hover, :focus-within) .shirt-wall-row { animation-play-state: paused; }
+.shirt-wall-row > * { width: clamp(170px, 18vw, 270px); flex-shrink: 0; overflow: hidden; border-radius: 12px; background: #17120d; }
+.shirt-wall img { width: 100%; height: auto; display: block; transition: scale 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.shirt-wall a:is(:hover, :focus-visible) img { scale: 1.05; }
+.shirt-wall a:focus-visible { outline: 3px solid var(--accent-bright); outline-offset: -3px; }
+@keyframes shirt-wall { to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .shirt-wall { overflow-x: auto; }
+  .shirt-wall-row { animation: none; }
+  .shirt-wall-row[aria-hidden] { display: none; }
+}
+
+/* Footer: black in both themes, with the brand name behind the links. The home
+   sign-up shares its colours, so the two read as one block. */
+.site-footer.fashion-footer,
+#drop-alerts {
+  --background: #111112;
+  --surface: #1c1c1f;
+  --text: #f5f5f6;
+  --text-secondary: #bcbcc3;
+  --text-muted: #a0a0a9;
+  --border: #2c2c31;
+  --border-light: #494950;
+  --accent-bright: #ef6873;
+  color-scheme: dark;
+  background: #0b0b0c;
+  color: var(--text);
+}
+.fashion-footer .footer-grid { grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 0.8fr)) minmax(0, 1.4fr); gap: 40px; padding-bottom: 36px; border-bottom: 0; }
+.fashion-footer .footer-email { font-family: var(--body); }
+.fashion-footer .footer-social { justify-content: flex-start; gap: 10px; margin-top: 20px; }
+.fashion-footer .footer-social a {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  border: 1px solid var(--border-light);
+  border-radius: 22px;
+  font-size: 14px;
+  font-weight: 650;
+  transition: background 0.2s, border-color 0.2s;
+}
+.fashion-footer .footer-social a:hover { background: var(--accent); border-color: var(--accent); }
+.fashion-footer .footer-social .footer-tiktok { padding-inline: 18px; }
+.fashion-footer .footer-social svg { width: 20px; height: 20px; }
+.fashion-footer .footer-col a { width: fit-content; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 0.3s, color 0.2s; }
+.fashion-footer .footer-col a:hover { background-size: 100% 1px; color: var(--text); }
+.fashion-footer .footer-col a { margin-bottom: 0.5rem; }
+/* The links and the wordmark share the first row; the wordmark sits behind. */
+.footer-shell { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); }
+.footer-shell > :is(.footer-grid, .footer-wordmark) { grid-area: 1 / 1; }
+.footer-shell > .footer-grid { z-index: 1; }
+.footer-wordmark {
+  align-self: end;
+  margin: 0;
+  padding-right: 0.045em;
+  pointer-events: none;
+  font: 700 19.8cqw/0.8 var(--body);
+  letter-spacing: -0.045em;
+  text-align: center;
+  white-space: nowrap;
+  color: transparent;
+  background: linear-gradient(100deg, #1f1f23 42%, #5c111a 50%, #1f1f23 58%) 120% 0 / 300% 100%;
+  background-clip: text;
+  user-select: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .footer-wordmark { animation: footer-shine 9s ease-in-out infinite; }
+}
+@keyframes footer-shine { 0%, 30% { background-position: 120% 0; } 80%, 100% { background-position: -20% 0; } }
+.fashion-footer .footer-bottom { margin-top: 0; padding-top: 18px; border-top: 1px solid var(--border); }
+#drop-alerts { position: relative; padding-block: 40px; border: 0; box-shadow: none; }
+/* Overlap by a pixel: screen scaling can leave a hairline of page colour between the two blocks. */
+body:has(#drop-alerts) .site-footer.fashion-footer { margin-top: -1px; border-top: 0; box-shadow: none; }
+@media (min-width: 768px) {
+  #drop-alerts .newsletter-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+  #drop-alerts .newsletter-form .button { grid-area: 1 / 2; margin: 0; min-height: 52px; }
+  #drop-alerts .newsletter-form :is(.consent, .form-status) { grid-column: 1 / -1; margin: 0; }
+  #drop-alerts .form-status:empty { display: none; }
+}
+/* The home page already ends with a sign-up form, so the footer does not repeat it. */
+body:has(#drop-alerts) .footer-newsletter { display: none; }
+@media (min-width: 1024px) {
+  body:has(#drop-alerts) .footer-grid { grid-template-columns: minmax(0, 1.8fr) repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 1023px) {
+  .fashion-footer .footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 24px; }
+  .fashion-footer :is(.footer-intro, .footer-newsletter) { grid-column: 1 / -1; width: auto; justify-self: stretch; }
+}
+/* Keep the copyright line clear of the fixed music button. */
+@media (min-width: 992px) and (max-width: 1599px) {
+  body:has(.music-player) .footer-bottom { padding-left: 60px; }
+}
+
+.about-principle > svg { margin-inline: auto; }
+
+@media (max-width: 767px) {
+  /* One announcement row. Currency, language and theme are in the menu drawer. */
+  :root { --announcement-height: 38px; }
+  .store-topbar .store-topbar-inner { display: flex; justify-content: center; min-height: 38px; padding-block: 0; }
+  .store-topbar .store-topbar-tools { display: none; }
+  .store-topbar p { flex-wrap: nowrap; min-width: 0; font-size: 13px; }
+  .store-topbar p .announcement-short { overflow: hidden; text-overflow: ellipsis; }
+  .store-topbar p a { flex-shrink: 0; }
+  @media (max-width: 359px) {
+    .store-topbar p { font-size: 12px; gap: 6px; white-space: nowrap; }
+  }
+  .storefront-header .brand { font-size: 26px; }
+  .storefront-header .nav-actions .icon-button { width: 42px; height: 44px; }
+  .storefront-header .nav-actions { margin-right: -9px; }
+  .storefront-header .nav-actions .mobile-menu { left: -9px; }
+
+  /* The cut-out models dissolve into the page instead of ending in a hard line. */
+  .campaign-photograph, .about-campaign-picture { mask-image: linear-gradient(to bottom, #000 80%, transparent); }
+  .campaign-hero .campaign-inner { padding-top: 12px; }
+
+  /* Tapping a photo opens the product, so the pill only covered the shirt. */
+  .product-card .product-quick-view { display: none; }
+
+  /* Two shades side by side with the full collection below, not three full screens. */
+  .collection-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
+  .collection-tiles > :last-child { grid-column: 1 / -1; }
+  .collection-tiles > :last-child .collection-tile-image { aspect-ratio: 5 / 4; }
+  .collection-tiles > :last-child .collection-tile-image img { object-fit: cover; object-position: center top; }
+  .collection-tile-copy { align-items: flex-start; gap: 8px; padding-top: 12px; }
+
+  .lookbook-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lookbook-grid a, .lookbook-grid a:nth-child(n + 4) { grid-column: auto; height: auto; aspect-ratio: 3 / 4; }
+  .lookbook-grid a:nth-child(4) { grid-column: 1 / -1; }
+  .lookbook-grid a:nth-child(2) { grid-column: 1 / -1; grid-row: 1; aspect-ratio: 6 / 5; }
+
+  /* The product photo's own shape, so no grey bars show beside it. */
+  .pdp-stage { height: auto; aspect-ratio: 3 / 4; }
+
+  .about-principle > svg { margin-inline: 0; }
+  .fashion-footer .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; }
+  .fashion-footer :is(.footer-intro, .footer-col, .footer-newsletter) { align-items: flex-start; text-align: left; }
+  .fashion-footer .footer-intro p { width: 100%; max-width: none; text-align: left; }
+  .fashion-footer .footer-col a { justify-content: flex-start; background-position: 0 calc(100% - 9px); }
+  .fashion-footer .footer-grid { padding-bottom: 64px; }
+  /* Room for the floating buttons below the last line. */
+  .fashion-footer .footer-bottom { padding-bottom: 72px; }
+}
+@media (max-width: 991px) {
+  /* The close button shares the drawer's first row with the logo and account link. */
+  .storefront-header .nav-links .mobile-close { top: 20px; right: 14px; width: 44px; height: 44px; }
+  .storefront-header .nav-links .mobile-drawer-heading { padding-right: 46px; }
+}
+
+/* Page scroll bar: a slim rounded handle on the page colour, red while it is used. */
+html::-webkit-scrollbar { width: 12px; height: 12px; }
+html::-webkit-scrollbar-track { background: var(--background); }
+html::-webkit-scrollbar-thumb { border: 3px solid var(--background); border-radius: 999px; background: color-mix(in srgb, var(--text) 32%, var(--background)); }
+html::-webkit-scrollbar-thumb:hover { background: #b91b28; }
+html::-webkit-scrollbar-thumb:active { background: #8f111c; }
+/* Firefox has no handle styling, only the two colours. */
+@supports not selector(::-webkit-scrollbar) {
+  html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 32%, var(--background)) var(--background); }
+}

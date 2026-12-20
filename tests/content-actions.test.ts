@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContentDocument } from "@/lib/content-validation";
 const mocks = vi.hoisted(() => ({ viewer: vi.fn(), limit: vi.fn(), db: vi.fn(), audit: vi.fn(), demo: false, revalidate: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/app/admin/action-helpers", () => ({ viewerWith: mocks.viewer, controlRoomLimit: mocks.limit, audit: mocks.audit }));
+vi.mock("@/app/admin/action-helpers", async () => ({ viewerWith: mocks.viewer, controlRoomLimit: mocks.limit, ...(await import("./audited-mock")).auditedMock(mocks.audit) }));
 vi.mock("@/lib/supabase", () => ({ getSupabaseServerClient: mocks.db }));
 vi.mock("@/lib/features", () => ({ get authDemoMode() { return mocks.demo; } }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));

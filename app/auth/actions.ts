@@ -10,9 +10,10 @@ import { z } from "zod";
 import { getAuthCallbackUrl, safeRedirectPath } from "@/lib/auth";
 import { isServiceOutage, isSupabaseUnreachable } from "@/lib/auth-errors";
 import { authDemoMode, authEnabled } from "@/lib/features";
+import { requireNewPassword, succeeded, unusablePassword } from "@/lib/new-password";
 import { parsePhoneInput } from "@/lib/phone-input";
 import { rateLimit } from "@/lib/rate-limit";
-import { clientAddress } from "@/lib/request";
+import { clientAddress, clientLimit } from "@/lib/request";
 import { RESET_CODE_LENGTH } from "@/lib/reset-code";
 import { clearPasswordRecovery, grantPasswordRecovery, hasPasswordRecovery } from "@/lib/recovery-session";
 import { createAuthClient } from "@/lib/supabase-auth";
@@ -20,17 +21,15 @@ import { createAuthClient } from "@/lib/supabase-auth";
 export type AuthActionState = {
   message: string;
   status: "idle" | "error" | "success";
-  /** Password reset: the address the code was requested for. */
+  /** Password reset and sign-up: the address the code was requested for. */
   email?: string;
-  /** Password reset: changes on every successful send, restarting the resend countdown. */
+  /** Password reset and sign-up: changes on every successful send, restarting the resend countdown. */
   sentAt?: number;
 };
 
 const emailSchema = z.string().trim().email("Enter a valid email address.").max(254);
-const resetCodeSchema = z.object({
-  email: emailSchema,
-  token: z.string().trim().regex(new RegExp(`^[0-9]{${RESET_CODE_LENGTH}}$`), "Enter the 6-digit code from the email."),
-});
+const codeSchema = z.string().trim().regex(new RegExp(`^[0-9]{${RESET_CODE_LENGTH}}$`), "Enter the 6-digit code from the email.");
+const resetCodeSchema = z.object({ email: emailSchema, token: codeSchema });
 const passwordSchema = z.string().min(8, "Use at least 8 characters.").max(72, "Use 72 characters or fewer.");
 // New passwords must also meet Supabase's "lowercase, uppercase, digits and
 // symbols" rule; sign-in stays on the basic check so older passwords still work.
@@ -83,12 +82,16 @@ function subjectKeyOf(subject: string) {
 async function authRateLimit(scope: string, limit: number, windowMs: number, subject?: string) {
   const requestHeaders = await headers();
   const subjectKey = subject ? subjectKeyOf(subject) : "request";
-  return rateLimit(`auth:${scope}:${clientAddress(requestHeaders)}:${subjectKey}`, limit, windowMs);
+  return rateLimit(
+    `auth:${scope}:${clientAddress(requestHeaders)}:${subjectKey}`,
+    subject ? limit : clientLimit(requestHeaders, limit),
+    windowMs,
+  );
 }
 
 /** One budget per address across every client, so guesses spread over many IPs still run out. */
-function addressRateLimit(scope: string, limit: number, windowMs: number, email: string) {
-  return rateLimit(`auth:${scope}:${subjectKeyOf(email)}`, limit, windowMs);
+function addressRateLimit(scope: string, limit: number, windowMs: number, email: string, options?: Parameters<typeof rateLimit>[3]) {
+  return rateLimit(`auth:${scope}:${subjectKeyOf(email)}`, limit, windowMs, options);
 }
 
 function googleFailureUrl(returnTo: string, notice: string, next: string) {
@@ -173,6 +176,22 @@ export async function loginAction(
   redirect(safeRedirectPath(formData.get("next")));
 }
 
+function parseSignup(formData: FormData) {
+  return signupSchema.safeParse({
+    confirmPassword: formData.get("confirmPassword"),
+    displayName: formData.get("displayName"),
+    email: formData.get("email"),
+    password: formData.get("password"),
+    phone: { country: formData.get("phoneCountry"), number: formData.get("phone") },
+  });
+}
+
+/** A password nobody knows, for an account whose real one isn't set yet. */
+/**
+ * Creates the unconfirmed account and emails its code; also used to send a new
+ * code. The typed password is not stored here: whoever asks for the code has not
+ * yet shown that the inbox is theirs.
+ */
 export async function signupAction(
   _previousState: AuthActionState,
   formData: FormData,
@@ -180,21 +199,15 @@ export async function signupAction(
   if (!authEnabled) return { status: "error", message: "Member access is coming soon." };
   if (authDemoMode) redirect("/account?demo=1");
 
-  const attempt = await authRateLimit("signup", 5, 60 * 60_000);
+  const attempt = await authRateLimit("signup", 8, 60 * 60_000);
   if (!attempt.allowed) {
     return { status: "error", message: "Too many attempts. Wait before creating another account." };
   }
 
-  const parsed = signupSchema.safeParse({
-    confirmPassword: formData.get("confirmPassword"),
-    displayName: formData.get("displayName"),
-    email: formData.get("email"),
-    password: formData.get("password"),
-    phone: { country: formData.get("phoneCountry"), number: formData.get("phone") },
-  });
+  const parsed = parseSignup(formData);
   if (!parsed.success) return { status: "error", message: firstIssue(parsed) };
 
-  const accountAttempt = await authRateLimit("signup-account", 3, 60 * 60_000, parsed.data.email);
+  const accountAttempt = await authRateLimit("signup-account", 5, 60 * 60_000, parsed.data.email);
   if (!accountAttempt.allowed) {
     return { status: "error", message: "Account creation is unavailable right now. Please try again later." };
   }
@@ -204,25 +217,25 @@ export async function signupAction(
     const supabase = await createAuthClient();
     const { data, error } = await supabase.auth.signUp({
       email: parsed.data.email,
-      password: parsed.data.password,
+      password: unusablePassword(),
       options: {
         data: { display_name: parsed.data.displayName, ...parsed.data.phone },
-        emailRedirectTo: getAuthCallbackUrl("/"),
       },
     });
 
     if (error && isSupabaseUnreachable(error)) {
       return { status: "error", message: "Account creation is unavailable right now. Please try again." };
     }
-    // Password strength is checked before the account lookup, so this reveals nothing.
-    if (isAuthWeakPasswordError(error)) return { status: "error", message: "Use upper and lowercase letters, a number, and a symbol." };
-    if (error) {
-      return {
-        status: "success",
-        message: "If this address can be registered, check your inbox to finish creating your account.",
-      };
+    // Any other answer gets the generic reply below, so it never reveals an account.
+    signedIn = !error && Boolean(data.session);
+    if (signedIn) {
+      // Supabase is set to skip confirmation, so there is no code step to save the password in.
+      const { error: passwordError } = await supabase.auth.updateUser({ password: parsed.data.password });
+      if (passwordError) {
+        await supabase.auth.signOut();
+        return { status: "error", message: "Your password could not be saved. Reset it from the sign-in page." };
+      }
     }
-    signedIn = Boolean(data.session);
   } catch {
     return { status: "error", message: "Account creation is unavailable right now. Please try again." };
   }
@@ -234,8 +247,87 @@ export async function signupAction(
 
   return {
     status: "success",
-    message: "Check your inbox and confirm your email to finish creating your account.",
+    message: "If this address can be registered, a 6-digit code is on its way.",
+    email: parsed.data.email,
+    sentAt: Date.now(),
   };
+}
+
+/**
+ * Confirms a new account. Anyone can start a sign-up for an address, so the
+ * details are sent again with the code and replace whatever was stored before
+ * the inbox was proven.
+ */
+export async function verifySignupCodeAction(
+  _previousState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
+  if (!authEnabled) return { status: "error", message: "Member access is coming soon." };
+  if (authDemoMode) redirect("/account?demo=1");
+
+  const attempt = await authRateLimit("signup-verify", 20, 15 * 60_000);
+  if (!attempt.allowed) {
+    return { status: "error", message: "Too many attempts. Wait a few minutes and try again." };
+  }
+
+  const code = codeSchema.safeParse(formData.get("token"));
+  if (!code.success) return { status: "error", message: firstIssue(code) };
+  const parsed = parseSignup(formData);
+  if (!parsed.success) return { status: "error", message: firstIssue(parsed) };
+
+  const { displayName, email, password, phone } = parsed.data;
+  const accountAttempt = await authRateLimit("signup-verify-account", 5, 15 * 60_000, email);
+  if (!accountAttempt.allowed || !(await addressRateLimit("signup-verify-address", 10, 15 * 60_000, email, { whenUnavailable: "deny" })).allowed) {
+    return { status: "error", message: "Too many attempts. Wait a few minutes and try again." };
+  }
+
+  let destination = "/";
+  try {
+    const supabase = await createAuthClient();
+    const { data: verified, error } = await supabase.auth.verifyOtp({ email, token: code.data, type: "signup" });
+    if (error && isSupabaseUnreachable(error)) {
+      return { status: "error", message: "Account creation is unavailable right now. Please try again." };
+    }
+    if (error || !verified.user) return { status: "error", message: "That code is incorrect or has expired." };
+
+    // From here the code is used up and the account is open, so every failure must leave it safe.
+    let passwordSaved = false;
+    try {
+      const { error: passwordError } = await supabase.auth.updateUser({ password });
+      passwordSaved = !passwordError || passwordError.code === "same_password";
+    } catch {
+      // Treated as not saved.
+    }
+
+    if (!passwordSaved) {
+      if (!(await requireNewPassword(supabase, verified.user))) {
+        return { status: "error", message: "Your password could not be saved. Reset it from the sign-in page." };
+      }
+      destination = "/reset-password";
+    } else {
+      // Ends any session opened with an earlier password.
+      const endOthers = () => supabase.auth.signOut({ scope: "others" });
+      if (!(await succeeded(endOthers)) && !(await succeeded(endOthers))) {
+        console.error("Sign-up: other sessions could not be ended");
+        await succeeded(() => supabase.auth.signOut({ scope: "global" }));
+        return { status: "error", message: "Your account is ready. Sign in with your new password." };
+      }
+      // Replaces a name or number typed by whoever started the sign-up.
+      const saveDetails = () => supabase.auth.updateUser({
+        data: { display_name: displayName, phone: phone?.phone ?? null, phone_country: phone?.phone_country ?? null },
+      });
+      if (!(await succeeded(saveDetails)) && !(await succeeded(saveDetails))) {
+        console.error("Sign-up: profile details could not be saved");
+        // They can check and correct their details there.
+        destination = "/account";
+      }
+    }
+  } catch {
+    return { status: "error", message: "Account creation is unavailable right now. Please try again." };
+  }
+
+  revalidatePath("/", "layout");
+  redirect(destination);
 }
 
 export async function forgotPasswordAction(
@@ -296,7 +388,7 @@ export async function verifyResetCodeAction(
 
   // A handful of guesses per address, well short of what a 6-digit code needs.
   const accountAttempt = await authRateLimit("reset-verify-account", 5, 15 * 60_000, parsed.data.email);
-  if (!accountAttempt.allowed || !(await addressRateLimit("reset-verify-address", 10, 15 * 60_000, parsed.data.email)).allowed) {
+  if (!accountAttempt.allowed || !(await addressRateLimit("reset-verify-address", 10, 15 * 60_000, parsed.data.email, { whenUnavailable: "deny" })).allowed) {
     return { status: "error", message: "Too many attempts. Wait a few minutes and try again." };
   }
 

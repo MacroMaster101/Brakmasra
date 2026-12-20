@@ -33,14 +33,22 @@ inputs.push("public/images/auth/members-medusa-cutout.webp", "public/images/auth
   "public/images/brakmasra-hero.png");
 // Preserve legacy campaign URLs saved by the page editor, using alpha cutouts.
 const mapping = Object.fromEntries(["wide", "black", "white"].map((key) => [
-  `/images/campaign-${key}-4k.webp`, `/images/campaign/${key}-cutout.webp`,
+  `/images/campaign-${key}-4k.webp`, `/images/campaign/${key}-cutout-r9.webp`,
 ]));
+for (const key of ["wide", "black", "white"]) {
+  mapping[`/images/campaign/${key}-cutout.webp`] = `/images/campaign/${key}-cutout-r9.webp`;
+}
+// Image caches are keyed by URL. Raise this when photographs are replaced, so
+// returning visitors never see the old ones.
+const revised = /^public\/images\/(models|about|journal|auth)\//;
+const redone = /\/(models|auth)\/|(paradise-courtyard|courtyard-feature|courtyard-campaign)\.webp$/;
 const report = [];
 sharp.concurrency(2);
 for (const relative of inputs) {
   const original = path.join(root, relative);
   const originalMeta = await sharp(original).metadata();
-  let source = sources.get(relative);
+  // Revised pictures replaced the first generations, so never go back to those.
+  let source = revised.test(relative) ? original : sources.get(relative);
   if (!source || !fs.existsSync(source)) source = original;
   let native = await sharp(source).metadata();
   // A later crop or alpha edit must not be replaced by an earlier generation.
@@ -49,7 +57,7 @@ for (const relative of inputs) {
     native = originalMeta;
   }
   const url = `/${relative.slice("public/".length)}`;
-  const outputRelative = relative.replace("public/images/", "public/images/quality/").replace(/\.[^.]+$/, "-4k.webp");
+  const outputRelative = relative.replace("public/images/", "public/images/quality/").replace(/\.[^.]+$/, redone.test(relative) ? "-4k-r5.webp" : revised.test(relative) ? "-4k-r3.webp" : "-4k.webp");
   const output = path.join(root, outputRelative);
   fs.mkdirSync(path.dirname(output), { recursive: true });
   const result = await sharp(source).rotate().resize({ width: 3840, height: 3840, fit: "inside", kernel: "lanczos3" })

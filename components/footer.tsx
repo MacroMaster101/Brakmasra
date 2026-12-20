@@ -71,28 +71,6 @@ export function Footer() {
               <Mail aria-hidden="true" />
               <span>{site.supportEmail}</span>
             </a>
-            <Link className="footer-contact-link" href="/contact">
-              {t.navContact}
-            </Link>
-          </div>
-          {columns.map((column) => (
-            <nav
-              key={column.title}
-              className="footer-col"
-              aria-label={column.title}
-            >
-              <h2>{column.title}</h2>
-              {column.links.map((link) => (
-                <Link key={link.label} href={link.href}>
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-          ))}
-          <div className="footer-newsletter">
-            <h2>{t.storeFooterNewsletter}</h2>
-            <p>{t.homeNewsletterDesc}</p>
-            <NewsletterForm compact />
             <div className="footer-social">
               <a
                 href="https://www.youtube.com/@Brakmasra"
@@ -126,7 +104,27 @@ export function Footer() {
               )}
             </div>
           </div>
+          {columns.map((column) => (
+            <nav
+              key={column.title}
+              className="footer-col"
+              aria-label={column.title}
+            >
+              <h2>{column.title}</h2>
+              {column.links.map((link) => (
+                <Link key={link.label} href={link.href}>
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+          ))}
+          <div className="footer-newsletter">
+            <h2>{t.storeFooterNewsletter}</h2>
+            <p>{t.homeNewsletterDesc}</p>
+            <NewsletterForm compact />
+          </div>
         </div>
+        <p className="footer-wordmark" aria-hidden="true">BRAKMASRA</p>
         <div className="footer-bottom">
           <span>
             © {new Date().getFullYear()} {t.footerCopyright}

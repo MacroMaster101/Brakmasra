@@ -42,11 +42,29 @@ export function clientAddress(
   return "unknown";
 }
 
+const UNKNOWN_CLIENT_FACTOR = 20;
+let warnedUnknownClient = false;
+
+/**
+ * A per-visitor limit. When the visitor's address is unknown everyone shares
+ * one counter, so one busy visitor could lock out the rest: the limit is raised
+ * then, and limits per account or email address do the precise work.
+ */
+export function clientLimit(headers: HeaderReader, limit: number) {
+  if (clientAddress(headers) !== "unknown") return limit;
+  if (process.env.NODE_ENV === "production" && !warnedUnknownClient) {
+    warnedUnknownClient = true;
+    console.error("Rate limits can't tell visitors apart. Set TRUSTED_PROXY_PROVIDER for this host.", { event: "rate_limit_unknown_client" });
+  }
+  return limit * UNKNOWN_CLIENT_FACTOR;
+}
+
 export function requestKey(request: NextRequest, scope: string) {
   return `${scope}:${clientAddress(request.headers)}`;
 }
 
-export async function readJsonBody(request: Pick<Request, "body" | "headers">, maxBytes: number) {
+/** The body as text, or null when it is missing, too large, or unreadable. */
+export async function readTextBody(request: Pick<Request, "body" | "headers">, maxBytes: number) {
   const declaredLength = Number(request.headers.get("content-length") || 0);
   if (Number.isFinite(declaredLength) && declaredLength > maxBytes) return null;
   if (!request.body) return null;
@@ -68,11 +86,21 @@ export async function readJsonBody(request: Pick<Request, "body" | "headers">, m
       body += decoder.decode(value, { stream: true });
     }
     body += decoder.decode();
-    return JSON.parse(body) as unknown;
+    return body;
   } catch {
     return null;
   } finally {
     reader.releaseLock();
+  }
+}
+
+export async function readJsonBody(request: Pick<Request, "body" | "headers">, maxBytes: number) {
+  const body = await readTextBody(request, maxBytes);
+  if (body === null) return null;
+  try {
+    return JSON.parse(body) as unknown;
+  } catch {
+    return null;
   }
 }
 

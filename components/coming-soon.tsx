@@ -7,6 +7,8 @@ import { ArrowRight, BellRing, LockKeyhole, ShoppingBag } from "lucide-react";
 import { AuthShell } from "@/components/auth-shell";
 import { useLanguage } from "@/components/language-provider";
 import type { TextKey } from "@/lib/i18n";
+import { WhatsAppIcon } from "@/components/whatsapp-icon";
+import { whatsappLink, withWhatsAppMessage } from "@/data/site";
 
 export function AuthComingSoon({ compact = false }: { compact?: boolean }) {
   const { t } = useLanguage();
@@ -105,8 +107,11 @@ export function StoreComingSoon({ area }: StoreComingSoonProps) {
   );
 }
 
-export function ProductComingSoon() {
+export function ProductComingSoon({ product }: { product: { name: string; slug: string } }) {
   const { t } = useLanguage();
+  const askLink = whatsappLink;
+  // Prices are not announced in this state, so the message only names the product.
+  const message = () => [t.waOrderHello, `${product.name}\n${window.location.origin}/shop/${encodeURIComponent(product.slug)}`, t.waOrderDetails].join("\n\n");
 
   return (
     <div className="product-launch-state">
@@ -116,6 +121,11 @@ export function ProductComingSoon() {
         <p>{t.productNotOpenDesc}</p>
       </div>
       <div className="launch-actions">
+        {askLink && (
+          <a className="button whatsapp-order" href={askLink} target="_blank" rel="noopener noreferrer" onClick={(event) => { event.currentTarget.href = withWhatsAppMessage(askLink, message()); }}>
+            <WhatsAppIcon />{t.waOrderButton}
+          </a>
+        )}
         <Link className="button button-primary" href="/#drop-alerts">
           {t.homeNewsletterBtn} <BellRing />
         </Link>

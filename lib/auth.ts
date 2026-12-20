@@ -18,6 +18,8 @@ export function safeRedirectPath(value: FormDataEntryValue | string | null | und
     const base = new URL("https://redirect.invalid");
     const destination = new URL(value, base);
     if (destination.origin !== base.origin) return fallback;
+    // `/..//evil.example` collapses to `//evil.example`, which browsers read as another site.
+    if (destination.pathname.startsWith("//")) return fallback;
 
     let decoded = value;
     for (let pass = 0; pass < 2; pass += 1) {

@@ -18,6 +18,11 @@ describe("authentication helpers", () => {
     expect(safeRedirectPath("/%5cmalicious.example")).toBe("/");
     expect(safeRedirectPath("/%255cmalicious.example")).toBe("/");
     expect(safeRedirectPath("/%2f%2fmalicious.example")).toBe("/");
+    // Dot segments collapse, so these would otherwise come back as `//malicious.example`.
+    for (const path of ["/..//malicious.example", "/.//malicious.example", "/a/..//malicious.example", "/%2e%2e//malicious.example", "/%252e%252e//malicious.example"]) {
+      expect(safeRedirectPath(path)).not.toMatch(/^\/\//);
+    }
+    expect(safeRedirectPath("/..//malicious.example")).toBe("/");
     expect(safeRedirectPath("/account\u0000", "/login")).toBe("/login");
     expect(safeRedirectPath(null, "/login")).toBe("/login");
     expect(safeRedirectPath(null)).toBe("/");

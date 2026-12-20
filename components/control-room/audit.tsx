@@ -2,6 +2,7 @@
 
 import { messageStatusLabels } from "@/components/control-room/messages";
 import { orderStatusLabels } from "@/components/control-room/orders";
+import { StatusPill } from "@/components/control-room/shared";
 import { useLanguage } from "@/components/language-provider";
 import { roleLabelKey } from "@/components/role-badge";
 import type { AuditEntry } from "@/lib/control-room";
@@ -38,13 +39,16 @@ const auditActions: Record<string, TextKey> = {
   "content.delete": "crAuditContentDelete",
   "content.restore": "crAuditContentRestore",
   "content.reset": "crAuditContentReset",
+  "event.activate": "crAuditEventActivate",
+  "event.deactivate": "crAuditEventDeactivate",
 };
 
-export function AuditAction({ action }: { action: string }) {
+export function AuditAction({ action, unconfirmed = false }: { action: string; unconfirmed?: boolean }) {
   const { t } = useLanguage();
-  return Object.hasOwn(auditActions, action)
+  const name = Object.hasOwn(auditActions, action)
     ? <span>{t[auditActions[action]]}</span>
     : <span className="cr-mono">{action}</span>;
+  return unconfirmed ? <>{name} <StatusPill tone="new">{t.crAuditUnconfirmed}</StatusPill></> : name;
 }
 
 function AuditValue({ action, value }: { action: string; value: string | null }) {

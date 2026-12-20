@@ -68,7 +68,7 @@ export function ControlRoomSite({ checks, audit }: { checks: SiteCheck[]; audit:
                 <tbody>
                   {entries.map((entry) => (
                     <tr key={entry.id}>
-                      <td data-label={t.crAuditAction}><AuditAction action={entry.action} /></td>
+                      <td data-label={t.crAuditAction}><AuditAction action={entry.action} unconfirmed={entry.unconfirmed} /></td>
                       <td data-label={t.crAuditBy} className="cr-break">{entry.actorEmail ?? "–"}</td>
                       <td data-label={t.crAuditChange}><AuditChange entry={entry} /></td>
                       <td data-label={t.crAuditWhen}>

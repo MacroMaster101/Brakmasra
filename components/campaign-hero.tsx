@@ -6,6 +6,7 @@ import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLanguage } from "@/components/language-provider";
+import type { SiteEventId } from "@/lib/site-events";
 
 const SLIDE_INTERVAL = 5000;
 
@@ -69,8 +70,9 @@ function CampaignSlide({
   );
 }
 
-export function CampaignHero() {
+export function CampaignHero({ activeEvent = null }: { activeEvent?: SiteEventId | null }) {
   const { t } = useLanguage();
+  const christmas = activeEvent === "christmas";
   const [index, setIndex] = useState(0);
   const [keyboardPaused, setKeyboardPaused] = useState(false);
   const [inView, setInView] = useState(true);
@@ -85,8 +87,8 @@ export function CampaignHero() {
   const slides: Slide[] = [
     {
       image: "/images/campaign/wide-cutout.webp",
-      title: t.storeCampaignTitle,
-      description: t.storeCampaignDesc,
+      title: christmas ? t.eventChristmasTitle : t.storeCampaignTitle,
+      description: christmas ? t.eventChristmasDesc : t.storeCampaignDesc,
       alt: t.storeCampaignAlt,
       href: "/shop",
     },
@@ -129,6 +131,8 @@ export function CampaignHero() {
     <section
       ref={hero}
       className="campaign-hero"
+      // The pointer drift (event-decorations.tsx) can set a style before this hydrates.
+      suppressHydrationWarning
       aria-label={t.storeCollection}
       aria-roledescription="carousel"
       data-active-slide={index}

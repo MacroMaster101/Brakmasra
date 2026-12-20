@@ -5,14 +5,19 @@ import { useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Heart, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
+import { useCurrency } from "@/components/currency-provider";
+import { WhatsAppIcon } from "@/components/whatsapp-icon";
+import { whatsappLink, withWhatsAppMessage } from "@/data/site";
+import { whatsappOrderMessage } from "@/lib/whatsapp-order";
 import { useLanguage } from "@/components/language-provider";
 import type { Product } from "@/data/products";
 import { MAX_LINE_QUANTITY, toCartLine } from "@/lib/catalog";
 import { useWishlist } from "@/lib/wishlist";
 
-export function AddToCart({ product }: { product: Product }) {
+export function AddToCart({ product, chatOrders = false }: { product: Product; chatOrders?: boolean }) {
   const { add } = useCart();
   const { t } = useLanguage();
+  const { currency, usdRate } = useCurrency();
   const router = useRouter();
   const quantityId = useId();
   const { slugs, toggle } = useWishlist();
@@ -37,9 +42,14 @@ export function AddToCart({ product }: { product: Product }) {
       setResult("invalid");
       return;
     }
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    if (submitter instanceof HTMLButtonElement && submitter.value === "whatsapp" && whatsappLink) {
+      const message = whatsappOrderMessage({ lines: [line], currency, usdRate, origin: window.location.origin, t });
+      window.open(withWhatsAppMessage(whatsappLink, message), "_blank", "noopener,noreferrer");
+      return;
+    }
     add(line);
     setResult("added");
-    const submitter = (event.nativeEvent as SubmitEvent).submitter;
     if (submitter instanceof HTMLButtonElement && submitter.value === "checkout") router.push("/checkout");
   }
 
@@ -74,7 +84,9 @@ export function AddToCart({ product }: { product: Product }) {
         <button className="button button-primary pdp-add" type="submit" name="intent" value="cart"><ShoppingBag aria-hidden="true" />{t.cartAddBtn}</button>
         <button className={`pdp-save${slugs.includes(product.slug) ? " is-saved" : ""}`} type="button" aria-label={slugs.includes(product.slug) ? t.storeUnsave : t.storeSave} aria-pressed={slugs.includes(product.slug)} onClick={() => toggle(product.slug)}><Heart aria-hidden="true" /></button>
       </div>
-      <button className="button pdp-buy-now" type="submit" name="intent" value="checkout">{t.productBuyNow}</button>
+      {chatOrders
+        ? <button className="button whatsapp-order" type="submit" name="intent" value="whatsapp"><WhatsAppIcon />{t.waOrderButton}</button>
+        : <button className="button pdp-buy-now" type="submit" name="intent" value="checkout">{t.productBuyNow}</button>}
       <p className={`form-status${result === "invalid" ? " is-error" : ""}`} aria-live="polite">
         {result === "invalid" ? t.cartAddInvalid : result === "added" ? t.cartAdded(product.name) : null}
         {result === "added" && (

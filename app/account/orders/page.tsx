@@ -14,8 +14,8 @@ export default async function OrdersPage() {
   const member = await getAccountMember();
   if (!member) redirect("/login?next=/account/orders");
 
-  // The email comes from the verified session, never from the request.
-  const orders = authDemoMode ? [] : await getMemberOrders(member.email);
+  // The account ID comes from the verified session, never from the request.
+  const orders = authDemoMode ? [] : await getMemberOrders(member.id);
 
   return <OrdersList orders={orders} />;
 }

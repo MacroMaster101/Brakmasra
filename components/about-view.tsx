@@ -36,7 +36,7 @@ export function AboutView({ channelUrl }: { channelUrl: string }) {
 
   return (
     <div className="about-editorial">
-      <section className="about-campaign" aria-labelledby="about-title">
+      <section className="about-campaign" suppressHydrationWarning aria-labelledby="about-title">
         <picture className="about-campaign-picture">
           <source media="(min-width: 768px)" srcSet={desktopImage.srcSet ?? desktopImage.src} sizes={desktopImage.sizes} />
           <img {...mobileImage} loading="eager" fetchPriority="high" alt={copy.heroAlt} />

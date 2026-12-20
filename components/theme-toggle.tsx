@@ -3,23 +3,11 @@
 import { Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { useLanguage } from "@/components/language-provider";
+import { applyThemePreference } from "@/lib/theme-preference";
 
 function subscribe(callback: () => void) {
   const media = window.matchMedia("(prefers-color-scheme: dark)");
-  const update = () => {
-    try {
-      const saved = localStorage.getItem("brakmasra_theme");
-      document.documentElement.dataset.theme =
-        saved === "light" || saved === "dark"
-          ? saved
-          : media.matches
-            ? "dark"
-            : "light";
-    } catch {
-      /* System preference still works through CSS. */
-    }
-    callback();
-  };
+  const update = () => applyThemePreference();
   media.addEventListener("change", update);
   window.addEventListener("storage", update);
   window.addEventListener("brakmasra-theme", callback);

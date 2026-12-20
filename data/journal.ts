@@ -40,22 +40,22 @@ export const journalPosts: JournalPost[] = [
       en: {
         title: "The oversized tee, your way.",
         excerpt: "An easy guide to proportion, layering, and finding a fit that feels like you.",
-        imageAlt: "Two models wearing black and white BRAKMASRA graphic tees in a concrete courtyard",
+        imageAlt: "Two models by a concrete wall: the front of a black BRAKMASRA tee and the printed back of the white Paradise Lost tee",
         lead: "An oversized tee gives an outfit room to breathe. Start with the shape you like, then let the rest of your clothes work around it.",
         sections: [
           { heading: "Start with proportion", paragraphs: ["Try relaxed trousers for a loose silhouette from shoulder to shoe. If you prefer more contrast, pair the tee with a straighter leg. Neither needs to be a rule. Look at the whole shape in the mirror and choose what feels comfortable when you move."] },
-          { heading: "Let the graphic lead", paragraphs: ["A detailed front print can be the focus of the outfit. Simple trousers and a small number of accessories give it space. Keep a jacket open when you want the artwork visible, or let the hem show beneath a shorter outer layer."] },
+          { heading: "Let the graphic lead", paragraphs: ["A detailed back print can be the focus of the outfit. Simple trousers and a small number of accessories give it space. Leave the jacket off when you want the artwork visible, or let the hem show beneath a shorter outer layer."] },
           { heading: "Find your own fit", paragraphs: ["Oversized describes a silhouette, not a universal size. Compare the measurements on the product page with a tee you already enjoy wearing. Check the body length and width before choosing, and ask us if you need help. The right fit is the one you want to reach for again."] },
         ],
       },
       si: {
         title: "විශාල ටී ෂර්ට් එක, ඔබේම ආකාරයට.",
         excerpt: "හැඩය, ඇඳුම් ස්තර සහ ඔබට ගැළපෙන ප්‍රමාණය තෝරාගැනීමට සරල මඟපෙන්වීමක්.",
-        imageAlt: "කොන්ක්‍රීට් මළුවක කළු සහ සුදු BRAKMASRA ටී ෂර්ට් ඇඳ සිටින නිරූපණ ශිල්පීන් දෙදෙනෙක්",
+        imageAlt: "කොන්ක්‍රීට් බිත්තියක් අසල නිරූපණ ශිල්පීන් දෙදෙනෙක්: කළු BRAKMASRA ටී ෂර්ට් එකක ඉදිරිපස සහ සුදු Paradise Lost ටී ෂර්ට් එකේ පිටුපස මුද්‍රණය",
         lead: "විශාල ටී ෂර්ට් එකක් ඔබේ ඇඳුමට නිදහසක් ලබා දෙයි. ඔබ කැමති හැඩයෙන් අරඹා අනෙක් ඇඳුම් එයට ගළපාගන්න.",
         sections: [
           { heading: "සමස්ත හැඩයෙන් අරඹන්න", paragraphs: ["උරහිසේ සිට සපත්තුව දක්වා නිදහස් හැඩයක් සඳහා බුරුල් කලිසමක් අත්හදා බලන්න. වෙනසක් කැමති නම් සෘජු හැඩැති කලිසමක් තෝරන්න. මෙය නීතියක් විය යුතු නැත. කැඩපතෙන් සමස්ත හැඩය බලා, චලනය වන විට පහසු දේ තෝරාගන්න."] },
-          { heading: "රූ රටාවට ඉඩ දෙන්න", paragraphs: ["විස්තර සහිත ඉදිරිපස රූ රටාව ඇඳුමේ ප්‍රධාන අංගය විය හැක. සරල කලිසමක් සහ අඩු ආභරණ එයට ඉඩ ලබා දෙයි. රූ රටාව පෙනීමට ජැකට් එක විවෘතව තබන්න. නැතහොත් කෙටි පිටත ඇඳුමකට යටින් ටී ෂර්ට් වාටිය පෙනෙන්නට ඉඩ දෙන්න."] },
+          { heading: "රූ රටාවට ඉඩ දෙන්න", paragraphs: ["විස්තර සහිත පිටුපස රූ රටාව ඇඳුමේ ප්‍රධාන අංගය විය හැක. සරල කලිසමක් සහ අඩු ආභරණ එයට ඉඩ ලබා දෙයි. රූ රටාව පෙනීමට ජැකට් එක ගලවා තබන්න. නැතහොත් කෙටි පිටත ඇඳුමකට යටින් ටී ෂර්ට් වාටිය පෙනෙන්නට ඉඩ දෙන්න."] },
           { heading: "ඔබට ගැළපෙන ප්‍රමාණය සොයන්න", paragraphs: ["විශාල හැඩය යනු සෑම ඇඳුමකටම එකම ප්‍රමාණයක් නොවේ. භාණ්ඩ පිටුවේ මිනුම් ඔබ දැනට ඇඳීමට කැමති ටී ෂර්ට් එකක් සමඟ සසඳන්න. දිග සහ පළල බලන්න. උදව් අවශ්‍ය නම් අපෙන් අසන්න. හොඳම හැඩය යනු නැවතත් ඇඳීමට සිතෙන හැඩයයි."] },
         ],
       },
@@ -69,7 +69,7 @@ export const journalPosts: JournalPost[] = [
       en: {
         title: "Black or white. Find your canvas.",
         excerpt: "Two starting points, plenty of possibilities. Build an outfit around the mood of your graphic.",
-        imageAlt: "Model wearing a white Paradise Lost graphic tee beside a grey courtyard wall",
+        imageAlt: "Model seen from behind in the white Paradise Lost tee, beside a grey wall",
         lead: "The colour behind a graphic changes how you see it. A white tee gives the artwork a clean backdrop. A black tee brings the print into a darker overall look.",
         sections: [
           { heading: "A lighter starting point", paragraphs: ["A white graphic tee works easily with charcoal denim, faded black trousers, or a simple grey layer. Keep the rest of the outfit quiet when the print has strong colour. On warmer days, a lighter trouser can carry that open feeling through the whole look."] },
@@ -80,7 +80,7 @@ export const journalPosts: JournalPost[] = [
       si: {
         title: "කළු ද සුදු ද? ඔබේ පසුබිම තෝරාගන්න.",
         excerpt: "ආරම්භ දෙකක්, හැකියාවන් රැසක්. රූ රටාවේ හැඟීමට ගැළපෙන ඇඳුමක් ගොඩනඟන්න.",
-        imageAlt: "අළු බිත්තියක් අසල සුදු Paradise Lost ටී ෂර්ට් එක ඇඳ සිටින නිරූපණ ශිල්පිනියක්",
+        imageAlt: "අළු බිත්තියක් අසල සුදු Paradise Lost ටී ෂර්ට් එක ඇඳ පිටුපස පෙන්වන නිරූපණ ශිල්පියෙක්",
         lead: "රූ රටාව පිටුපස ඇති වර්ණය එය පෙනෙන ආකාරය වෙනස් කරයි. සුදු පැහැය පිරිසිදු පසුබිමක් දෙයි. කළු පැහැය එය අඳුරු සමස්ත පෙනුමකට ගෙන යයි.",
         sections: [
           { heading: "සැහැල්ලු ආරම්භයක්", paragraphs: ["සුදු රූ රටා ටී ෂර්ට් එකක් අඳුරු අළු ඩෙනිමක්, සේදුණු කළු කලිසමක් හෝ සරල අළු ස්තරයක් සමඟ පහසුවෙන් ගැළපේ. රූ රටාවේ තද වර්ණ තිබේ නම් අනෙක් ඇඳුම් සරලව තබන්න. උණුසුම් දිනවල සැහැල්ලු පැහැති කලිසමක් එම නිදහස් හැඟීම පවත්වා ගනියි."] },
@@ -98,7 +98,7 @@ export const journalPosts: JournalPost[] = [
       en: {
         title: "There is a story in the graphic.",
         excerpt: "Look closer at the imagery, contrast, and atmosphere that give a graphic tee its character.",
-        imageAlt: "Model wearing the black Intoxicated Medusa graphic tee",
+        imageAlt: "Back print of the black Intoxicated Medusa tee, worn by a model",
         lead: "Before a graphic becomes part of an outfit, it asks you to look. A face, a symbol, a fragment of lettering: the details are what make one piece feel different from another.",
         sections: [
           { heading: "Look beyond the first impression", paragraphs: ["From a distance, you notice the silhouette and the largest shapes. Up close, smaller marks and lettering begin to appear. Take a moment with the product photographs. A graphic you keep finding details in can feel more personal than a print chosen only for its colour."] },
@@ -109,7 +109,7 @@ export const journalPosts: JournalPost[] = [
       si: {
         title: "රූ රටාව තුළ කතාවක් ඇත.",
         excerpt: "රූ රටා ටී ෂර්ට් එකකට අනන්‍යතාවය දෙන රූප, වෙනස්කම් සහ වාතාවරණය සමීපව බලන්න.",
-        imageAlt: "කළු Intoxicated Medusa රූ රටා ටී ෂර්ට් එක ඇඳ සිටින නිරූපණ ශිල්පියෙක්",
+        imageAlt: "නිරූපණ ශිල්පියෙක් ඇඳ සිටින කළු Intoxicated Medusa ටී ෂර්ට් එකේ පිටුපස මුද්‍රණය",
         lead: "රූ රටාවක් ඇඳුමක කොටසක් වීමට පෙර ඔබේ බැල්ම ඉල්ලයි. මුහුණක්, සංකේතයක්, අකුරු කිහිපයක්: එක් නිර්මාණයක් අනෙකෙන් වෙනස් කරන්නේ එම විස්තරයි.",
         sections: [
           { heading: "පළමු බැල්මෙන් එහා බලන්න", paragraphs: ["දුරින් බැලූ විට ඇඳුමේ හැඩය සහ විශාල රූප පෙනේ. සමීපව බැලූ විට කුඩා සලකුණු සහ අකුරු මතු වෙයි. භාණ්ඩ ඡායාරූප සමඟ මොහොතක් ගත කරන්න. වර්ණයට පමණක් තෝරාගත් රටාවකට වඩා නැවත නැවත විස්තර සොයාගත හැකි රටාවක් ඔබට පෞද්ගලික විය හැක."] },
@@ -127,7 +127,7 @@ export const journalPosts: JournalPost[] = [
       en: {
         title: "A little care goes a long way.",
         excerpt: "Simple habits for looking after the tees you reach for most.",
-        imageAlt: "Black and white graphic tees laid over a concrete plinth",
+        imageAlt: "The Paradise Lost and Caged Freedom back prints on two tees laid on concrete steps",
         lead: "Your favourite tee gets worn, washed, and worn again. A few thoughtful habits can help you look after it, starting with the care label on the garment itself.",
         sections: [
           { heading: "Read the label first", paragraphs: ["The garment's instructions take priority over any general guide. Check the recommended wash method, temperature, and drying instructions. Keep darker and lighter colours separate, especially when washing a piece for the first time."] },
@@ -138,7 +138,7 @@ export const journalPosts: JournalPost[] = [
       si: {
         title: "කුඩා රැකවරණයක් බොහෝ දුර යයි.",
         excerpt: "ඔබ වැඩිපුරම අඳින ටී ෂර්ට් රැකගැනීමට සරල පුරුදු කිහිපයක්.",
-        imageAlt: "කොන්ක්‍රීට් පීඨයක් මත තබා ඇති කළු සහ සුදු රූ රටා ටී ෂර්ට්",
+        imageAlt: "කොන්ක්‍රීට් පියගැට මත තැබූ ටී ෂර්ට් දෙකක Paradise Lost සහ Caged Freedom පිටුපස මුද්‍රණ",
         lead: "ඔබ කැමති ටී ෂර්ට් එක නැවත නැවත ඇඳෙයි, සේදෙයි. ඇඳුමේ ඇති රැකවරණ ලේබලයෙන් අරඹන සරල පුරුදු කිහිපයක් එය රැකගැනීමට උපකාරී වේ.",
         sections: [
           { heading: "මුලින් ලේබලය කියවන්න", paragraphs: ["ඇඳුමේ උපදෙස් ඕනෑම සාමාන්‍ය මඟපෙන්වීමකට වඩා ප්‍රමුඛ වේ. සේදීමේ ක්‍රමය, උෂ්ණත්වය සහ වියළීමේ උපදෙස් බලන්න. විශේෂයෙන් පළමු වරට සෝදන විට අඳුරු සහ සැහැල්ලු වර්ණ වෙන් කරන්න."] },

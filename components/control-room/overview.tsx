@@ -159,7 +159,7 @@ function RecentActivity({ entries }: { entries: AuditEntry[] | null }) {
               <li key={entry.id}>
                 <span className="cr-activity-dot" aria-hidden="true" />
                 <div>
-                  <strong><AuditAction action={entry.action} /></strong>
+                  <strong><AuditAction action={entry.action} unconfirmed={entry.unconfirmed} /></strong>
                   {hasAuditDetail(entry) && <span className="cr-activity-change"><AuditChange entry={entry} /></span>}
                   <small>
                     <span className="cr-break">{entry.actorEmail ?? "–"}</span>

@@ -1,23 +1,38 @@
-/* Public pages use a quiet progress capsule. Skeletons are reserved for data
-   layouts where their shapes predict the arriving content. */
-.route-pending { display: grid; place-items: center; min-height: clamp(280px,55svh,520px); padding: 32px 20px; }
-.route-pending.is-compact { min-height: 200px; }
-.route-pending-indicator { display: inline-flex; align-items: center; gap: 12px; max-width: 100%; padding: 14px 22px; border: 1px solid var(--border); border-radius: 999px; background: var(--background); color: var(--text-secondary); font: 500 16px/1.4 var(--body); animation: pending-appear .2s ease-out .15s both; }
-.route-pending-indicator svg { width: 22px; height: 22px; flex-shrink: 0; color: var(--text); stroke-width: 1.5; animation: pending-turn 1.2s linear infinite; }
-.auth-route-pending { min-height: 100svh; padding: 24px clamp(20px,3vw,56px); display: grid; grid-template-rows: auto 1fr; background: var(--background); }
-.auth-route-pending > a { width: fit-content; min-height: 44px; display: flex; align-items: center; font: 700 26px/1 var(--body); letter-spacing: -.04em; }
-.auth-route-pending .route-pending { min-height: 0; }
+/* Every page waits behind a skeleton of its own layout. The blocks sit inside the page's real
+   classes, so spacing and line heights already match when the content arrives. */
 .loading-block { border: 0; background: var(--surface-raised); box-shadow: none; border-radius: 10px; }
 .loading-block::after { background: linear-gradient(105deg,transparent 20%,color-mix(in srgb,var(--text) 4%,transparent) 50%,transparent 80%); animation-duration: 2s; }
 .loading-line { height: 10px; border-radius: 999px; max-width: 100%; }
-.loading-title.is-compact { width: min(65%,300px); height: 42px; border-radius: 10px; }
-.loading-shop-heading { display: grid; gap: 16px; max-width: 560px; margin-bottom: 32px; }
-.loading-shop-tools { grid-template-columns: minmax(0,1fr) 180px; margin-bottom: 28px; }
-.loading-search, .loading-filters, .loading-form-control, .loading-field { height: 48px; border-radius: 10px; }
-.loading-product-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 24px; margin-top: 0; }
-.loading-product-image { border-radius: 14px; box-shadow: none; }
-.loading-product-copy { padding: 16px 0 0; }
-.loading-product-copy > div { width: 90%; gap: 12px; }
+.loading-screen { pointer-events: none; }
+.loading-words { display: inline-block; height: .68em; margin-block: 0; border-radius: 10px; vertical-align: baseline; max-width: 100%; }
+p > .loading-words, .eyebrow > .loading-words { border-radius: 999px; height: .6em; }
+.loading-words.is-short { width: 120px; }
+.loading-words.is-medium { width: 55%; }
+.loading-words.is-long { width: 85%; }
+.loading-words.is-full { width: 100%; }
+.eyebrow > .loading-words { width: 180px; }
+.store-section-heading .loading-words { width: min(100%,320px); }
+.loading-tabs { width: 340px; max-width: 100%; height: 46px; border-radius: 999px; }
+.loading-filter { width: 92px; height: 46px; border-radius: 999px; }
+.loading-photo { width: 100%; border-radius: 14px; }
+.loading-photo.is-portrait { aspect-ratio: 3/4; }
+.loading-photo.is-landscape { aspect-ratio: 4/3; }
+.loading-photo.is-feature { aspect-ratio: 6/5; border-radius: 12px; }
+.loading-photo.is-article { height: min(58vw,700px); border-radius: 12px; }
+.loading-card-copy { display: grid; gap: 12px; padding-top: 16px; }
+.loading-article-copy { display: grid; gap: 18px; max-width: 720px; margin: 40px auto 0; }
+.loading-form { display: grid; gap: 22px; margin-top: 28px; }
+.loading-field-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px; }
+.loading-labelled-field { display: grid; gap: 12px; align-content: end; min-width: 0; }
+.catalog-filters .loading-labelled-field { min-height: 84px; }
+.catalog-filters .loading-tabs { height: 42px; }
+.loading-textarea { height: 166px; border-radius: 10px; }
+.loading-checkout-panel { display: grid; gap: 24px; }
+.auth-panel .loading-form { margin-top: 0; }
+.auth-panel .auth-heading ~ [role="status"] .loading-form { margin-top: 28px; }
+/* The hero sits on a photo, so its blocks need a little more contrast than on a plain page. */
+:is(.campaign-copy,.about-campaign-copy) .loading-block { background: color-mix(in srgb,var(--text) 14%,transparent); }
+.loading-form-control, .loading-field { height: 48px; border-radius: 10px; }
 .loading-product-portrait { width: 100%; max-width: 620px; aspect-ratio: 3/4; border-radius: 14px; box-shadow: none; }
 .loading-product-detail { gap: clamp(24px,5vw,80px); margin-top: 28px; }
 .loading-product-panel { gap: 24px; padding-top: 8px; }
@@ -44,16 +59,12 @@
 .account-loading .loading-button { margin-top: 12px; }
 .loading-preview { margin-top: 24px; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
 .loading-preview .page-shell { width: 100%; padding: 24px; }
-.loading-preview .auth-route-pending { min-height: 500px; }
 .loading-preview .loading-page { min-height: 0; }
-@keyframes pending-turn { to { transform: rotate(360deg); } }
-@keyframes pending-appear { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 @media(max-width:1199px) { .loading-cart-layout { grid-template-columns: minmax(0,1fr); gap: 28px; } }
-@media(max-width:1023px) { .loading-product-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } .loading-product:nth-child(4) { display: none; } }
 @media(max-width:767px) {
-  .loading-product-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 28px 14px; }
-  .loading-product:nth-child(4) { display: block; }
-  .loading-shop-tools { grid-template-columns: minmax(0,1fr) 100px; gap: 12px; }
+  .loading-field-pair { grid-template-columns: minmax(0,1fr); }
+  .catalog-filters .loading-tabs { height: 75px; border-radius: 24px; }
+  .loading-screen .store-section-heading p { min-height: 48px; }
   .loading-product-detail { grid-template-columns: minmax(0,1fr); gap: 28px; }
   .loading-product-portrait { width: 100%; max-height: 500px; }
   .loading-product-title { height: 36px; }
@@ -62,6 +73,8 @@
   .loading-cart-image { width: 76px; height: 100px; }
   .loading-cart-summary { padding: 20px; }
   .loading-dashboard-table > div { gap: 12px; }
-  .auth-route-pending > a { font-size: 22px; }
 }
-@media(prefers-reduced-motion:reduce) { .loading-block::after, .route-pending-indicator, .route-pending-indicator svg { animation: none; } }
+@media(prefers-reduced-motion:reduce) { .loading-block::after { animation: none; } }
+/* Pictures arrive after the page, so their frames hold a visible tone instead of an empty gap. */
+.product-card-image, .collection-tile-image, .lookbook-grid a, .editorial-image, .cart-item-photo, .category-preview-photo { background-color: var(--surface-raised); }
+.shirt-wall-row > * { background-color: color-mix(in srgb,var(--surface-raised) 70%,#17120d); }

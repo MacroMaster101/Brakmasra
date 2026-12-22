@@ -75,7 +75,6 @@ export function FloatingActions({ showWhatsApp = true }: { showWhatsApp?: boolea
         target="_blank"
         rel="noopener noreferrer"
         aria-label={t.whatsappLabel}
-        title={t.whatsappLabel}
       >
         <span className="whatsapp-ripple" aria-hidden="true" />
         <span className="whatsapp-ripple" aria-hidden="true" />

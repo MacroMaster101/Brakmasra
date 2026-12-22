@@ -32,7 +32,6 @@ export function ThemeToggle() {
     <button
       className="icon-button theme-toggle"
       aria-label={label}
-      title={label}
       type="button"
       onClick={() => {
         const next = dark ? "light" : "dark";

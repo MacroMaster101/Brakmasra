@@ -1,12 +1,16 @@
 "use client";
 
 import { ChevronLeft, Volume2, VolumeX } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { MUSIC_VOLUME, musicAutostarts, musicVolume } from "@/lib/site-events";
+import { EventDress } from "@/components/event-dress";
+import { MUSIC_VOLUME, musicPlan, musicVolume, type SiteEventId } from "@/lib/site-events";
 
 const MUSIC_PREFERENCE = "brakmasra_music";
 const VOLUME_PREFERENCE = "brakmasra_music_volume";
+const WELCOME_TITLE = { christmas: "musicWelcomeChristmas", halloween: "musicWelcomeHalloween" } as const;
+/** Touch screens have no hover, so the open controls fold back to the disc after this long. */
+const REST_AFTER = 3000;
 const GESTURES = ["pointerup", "keydown"] as const;
 
 function readSaved(key: string) {
@@ -24,17 +28,38 @@ function save(key: string, value: string) {
   }
 }
 
+/** Runs once the opening screen (lib/splash.ts) has cleared, or straight away when it is not showing. */
+function afterSplash(run: () => void) {
+  const root = document.documentElement;
+  if (!root.dataset.splash) {
+    run();
+    return () => {};
+  }
+  const observer = new MutationObserver(() => {
+    if (root.dataset.splash) return;
+    observer.disconnect();
+    run();
+  });
+  observer.observe(root, { attributeFilter: ["data-splash"] });
+  return () => observer.disconnect();
+}
+
 /**
  * Looping site music on a button tucked into the left edge; it expands with a volume control, then collapses again.
- * Browsers block sound until a visitor interacts, so it starts on their first click or key press.
+ * A first-time visitor is asked once, after the opening screen, and the answer is remembered. Someone who said yes
+ * hears it again on their next visit: browsers block sound until a visitor interacts, so it may wait for their first click.
  */
-export function BackgroundMusic({ src }: { src: string }) {
+export function BackgroundMusic({ src, event = null }: { src: string; event?: SiteEventId | null }) {
   const { t } = useLanguage();
   const audio = useRef<HTMLAudioElement>(null);
   const mainButton = useRef<HTMLButtonElement>(null);
+  const player = useRef<HTMLDivElement>(null);
+  const welcome = useRef<HTMLDialogElement>(null);
+  const welcomeId = useId();
   const cancelAutostart = useRef(() => {});
   const [playing, setPlaying] = useState(false);
   const [open, setOpen] = useState(false);
+  const [resting, setResting] = useState(false);
   const [volume, setVolume] = useState(MUSIC_VOLUME);
   const [adjustable, setAdjustable] = useState(true);
 
@@ -49,7 +74,16 @@ export function BackgroundMusic({ src }: { src: string }) {
     const element = audio.current;
     if (!element) return;
     element.volume = musicVolume(readSaved(VOLUME_PREFERENCE));
-    if (!musicAutostarts(readSaved(MUSIC_PREFERENCE))) return;
+    const plan = musicPlan(readSaved(MUSIC_PREFERENCE));
+    if (plan === "silent") return;
+    if (plan === "ask") {
+      return afterSplash(() => {
+        // Never interrupt someone who is paying.
+        if (window.location.pathname.startsWith("/checkout") || !welcome.current || welcome.current.open) return;
+        welcome.current.showModal();
+        welcome.current.focus();
+      });
+    }
     const cancel = () => GESTURES.forEach((name) => window.removeEventListener(name, begin));
     function begin(event: Event) {
       // The open button handles its own click; starting here too would make that click pause it.
@@ -58,10 +92,40 @@ export function BackgroundMusic({ src }: { src: string }) {
       element?.play().catch(() => {});
     }
     cancelAutostart.current = cancel;
-    GESTURES.forEach((name) => window.addEventListener(name, begin));
-    element.play().then(cancel).catch(() => {});
-    return cancel;
+    const stopWaiting = afterSplash(() => {
+      GESTURES.forEach((name) => window.addEventListener(name, begin));
+      element.play().then(cancel).catch(() => {});
+    });
+    return () => {
+      stopWaiting();
+      cancel();
+    };
   }, [src]);
+
+  useEffect(() => {
+    if (!open || resting || !window.matchMedia("(hover: none)").matches) return;
+    let timer: number;
+    const rest = () => {
+      // Someone using a keyboard keeps the controls they are on.
+      if (!player.current?.querySelector(":focus-visible")) setResting(true);
+    };
+    const wait = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(rest, REST_AFTER);
+    };
+    const touch = (event: Event) => {
+      if (!player.current?.contains(event.target as Node)) rest();
+      else if (event.type === "pointerdown") window.clearTimeout(timer);
+      else wait();
+    };
+    const events = ["pointerdown", "pointerup", "pointercancel", "focusout"] as const;
+    wait();
+    events.forEach((name) => window.addEventListener(name, touch));
+    return () => {
+      window.clearTimeout(timer);
+      events.forEach((name) => window.removeEventListener(name, touch));
+    };
+  }, [open, resting]);
 
   const show = () => {
     const element = audio.current;
@@ -73,6 +137,7 @@ export function BackgroundMusic({ src }: { src: string }) {
       setVolume(saved);
     }
     setOpen(true);
+    setResting(false);
   };
   const hide = () => {
     setOpen(false);
@@ -83,6 +148,12 @@ export function BackgroundMusic({ src }: { src: string }) {
     if (audio.current) audio.current.volume = value;
     setVolume(value);
     save(VOLUME_PREFERENCE, String(value));
+  };
+
+  const answer = (wanted: boolean) => {
+    save(MUSIC_PREFERENCE, wanted ? "on" : "off");
+    welcome.current?.close();
+    if (wanted) audio.current?.play().catch(() => {});
   };
 
   const togglePlaying = () => {
@@ -99,21 +170,24 @@ export function BackgroundMusic({ src }: { src: string }) {
     }
   };
 
-  const label = open ? (playing ? t.musicPause : t.musicPlay) : t.musicShow;
+  const ready = open && !resting;
+  const label = ready ? (playing ? t.musicPause : t.musicPlay) : t.musicShow;
   const percent = Math.round(volume * 100);
 
   return (
+    <>
     <div
-      className={`music-player${open ? " is-open" : ""}${playing ? " is-playing" : ""}`}
+      ref={player}
+      className={`music-player${open ? " is-open" : ""}${resting ? " is-resting" : ""}${playing ? " is-playing" : ""}`}
       onKeyDown={(event) => {
         if (event.key === "Escape" && open) hide();
       }}
     >
       <audio ref={audio} src={src} loop preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
-      <button className="music-hide" type="button" aria-label={t.musicHide} title={t.musicHide} onClick={hide}>
+      <button className="music-hide" type="button" aria-label={t.musicHide} onClick={hide}>
         <ChevronLeft aria-hidden="true" />
       </button>
-      <button ref={mainButton} className={`music-toggle${open ? " music-play" : ""}`} type="button" aria-label={label} aria-expanded={open ? undefined : false} onClick={open ? togglePlaying : show}>
+      <button ref={mainButton} className={`music-toggle${ready ? " music-play" : ""}`} type="button" aria-label={label} aria-expanded={ready ? undefined : false} onClick={ready ? togglePlaying : show}>
         {playing && percent > 0 ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
         <span className="music-tip" aria-hidden="true">{label}</span>
       </button>
@@ -135,5 +209,31 @@ export function BackgroundMusic({ src }: { src: string }) {
         </div>
       )}
     </div>
+    <dialog
+      ref={welcome}
+      className="store-dialog music-welcome"
+      tabIndex={-1}
+      aria-labelledby={`${welcomeId}-title`}
+      aria-describedby={`${welcomeId}-text`}
+      onCancel={(event) => {
+        event.preventDefault();
+        answer(false);
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) answer(false);
+      }}
+    >
+      <div className="music-welcome-body">
+        <div className="music-welcome-event" aria-hidden="true"><EventDress event={event} swags={4} /></div>
+        <div className="music-record-stand" aria-hidden="true"><div className="music-record" /></div>
+        <h2 id={`${welcomeId}-title`}>{t[event ? WELCOME_TITLE[event] : "musicWelcomeTitle"]}</h2>
+        <p id={`${welcomeId}-text`}>{t.musicWelcomeText}</p>
+        <div className="music-welcome-actions">
+          <button className="button button-primary" type="button" onClick={() => answer(true)}>{t.musicWelcomePlay}</button>
+          <button className="button button-secondary" type="button" onClick={() => answer(false)}>{t.musicWelcomeSkip}</button>
+        </div>
+      </div>
+    </dialog>
+    </>
   );
 }

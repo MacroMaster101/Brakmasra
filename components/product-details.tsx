@@ -22,6 +22,7 @@ export function ProductDetails({ product, commerceEnabled, chatOrders = false, r
   const [activeImage, setActiveImage] = useState(0);
   const [activeTab, setActiveTab] = useState(0);
   const [copied, setCopied] = useState<"done" | "failed" | null>(null);
+  const thumbnails = useRef<HTMLDivElement>(null);
   const zoom = useRef<HTMLDialogElement>(null);
   const sizing = useRef<HTMLDialogElement>(null);
   const unlock = useRef<(() => void) | null>(null);
@@ -43,13 +44,22 @@ export function ProductDetails({ product, commerceEnabled, chatOrders = false, r
     const rect = event.currentTarget.getBoundingClientRect();
     if (event.target === event.currentTarget && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) event.currentTarget.close();
   }
+  // Keep the current thumbnail in view by scrolling its own strip, never the page.
+  useEffect(() => {
+    const strip = thumbnails.current;
+    const current = strip?.children[activeImage] as HTMLElement | undefined;
+    if (!strip || !current) return;
+    const box = strip.getBoundingClientRect();
+    const own = current.getBoundingClientRect();
+    strip.scrollBy({ left: own.left - box.left - (box.width - own.width) / 2, top: own.top - box.top - (box.height - own.height) / 2 });
+  }, [activeImage]);
   function changeImage(direction: number) { setActiveImage(current => (current + direction + product.images.length) % product.images.length); }
 
   return <section className="pdp" aria-labelledby={`${id}-title`}>
     <nav className="pdp-breadcrumb" aria-label={t.storeBreadcrumb}><Link href="/">{t.navHome}</Link><ChevronRight aria-hidden="true" /><Link href="/shop">{t.navShop}</Link><ChevronRight aria-hidden="true" /><span aria-current="page">{product.name}</span></nav>
     <div className="pdp-layout">
       <div className="pdp-gallery" role="group" aria-label={t.productGallery}>
-        {product.images.length > 1 && <div className="pdp-thumbnails">{product.images.map((src, index) => <button key={`${src}-${index}`} type="button" aria-label={index === 0 ? t.productPhotoAlt(product.name) : t.productViewAlt(product.name, index + 1)} aria-pressed={index === activeImage} onClick={() => setActiveImage(index)}><Image src={src} unoptimized={isRemoteImage(src)} alt="" fill sizes="76px" /></button>)}</div>}
+        {product.images.length > 1 && <div className="pdp-thumbnails" ref={thumbnails}>{product.images.map((src, index) => <button key={`${src}-${index}`} type="button" aria-label={index === 0 ? t.productPhotoAlt(product.name) : t.productViewAlt(product.name, index + 1)} aria-pressed={index === activeImage} onClick={() => setActiveImage(index)}><Image src={src} unoptimized={isRemoteImage(src)} alt="" fill sizes="76px" /></button>)}</div>}
         <div className="pdp-stage">
           {mainImage ? <button className="pdp-zoom-trigger" type="button" onClick={() => open(zoom)} aria-label={t.productZoom}><Image key={mainImage} src={mainImage} unoptimized={isRemoteImage(mainImage)} alt={activeImage === 0 ? t.productPhotoAlt(product.name) : t.productViewAlt(product.name, activeImage + 1)} fill loading="eager" sizes="(max-width: 767px) 100vw, (max-width: 1199px) 46vw, 620px" /><span className="pdp-zoom-icon"><ZoomIn aria-hidden="true" /></span></button> : <div className="pdp-image-missing"><ShoppingBag aria-hidden="true" /><span>{t.productImageUnavailable}</span></div>}
           {product.images.length > 1 && <><button type="button" className="pdp-gallery-prev" onClick={() => changeImage(-1)} aria-label={t.productPreviousImage}><ChevronLeft aria-hidden="true" /></button><button type="button" className="pdp-gallery-next" onClick={() => changeImage(1)} aria-label={t.productNextImage}><ChevronRight aria-hidden="true" /></button><span className="pdp-image-count" aria-live="polite">{activeImage + 1} / {product.images.length}</span></>}

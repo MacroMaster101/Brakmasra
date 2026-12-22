@@ -358,7 +358,7 @@ select {
   font-size: 0.75rem;
   letter-spacing: 0.13em;
 }
-.campaign-copy h1 {
+.campaign-copy :is(h1, h2) {
   margin: 1.1rem 0 1.4rem;
   font-size: clamp(2.6rem, 4.6vw, 4.6rem);
   line-height: 1.07;
@@ -1181,7 +1181,7 @@ html:has(.store-dialog[open]) {
     font-size: 0.62rem;
     letter-spacing: 0.08em;
   }
-  .campaign-copy h1 {
+  .campaign-copy :is(h1, h2) {
     font-size: clamp(2rem, 7.8vw, 3rem);
     margin: 0.75rem 0 0.9rem;
     max-width: 18ch;
@@ -1376,14 +1376,14 @@ html:has(.store-dialog[open]) {
     min-height: 320px;
     height: 390px;
   }
-  .campaign-copy h1 {
+  .campaign-copy :is(h1, h2) {
     font-size: 2.8rem;
   }
   .campaign-copy p {
     font-size: 0.86rem;
   }
 }
-html[lang="si"] .campaign-copy h1 {
+html[lang="si"] .campaign-copy :is(h1, h2) {
   font-size: clamp(2rem, 3.8vw, 3.8rem);
   line-height: 1.4;
   letter-spacing: -0.025em;
@@ -1481,7 +1481,7 @@ html[lang="si"] .store-nav-row > a {
   line-height: 1.5;
 }
 @media (max-width: 767px) {
-  html[lang="si"] .campaign-copy h1 {
+  html[lang="si"] .campaign-copy :is(h1, h2) {
     font-size: clamp(1.9rem, 7.5vw, 2.6rem);
     line-height: 1.4;
   }
@@ -1567,77 +1567,6 @@ html[lang="si"] .store-nav-row > a {
 }
 .store-services a:hover h3 {
   color: var(--accent-bright);
-}
-.testimonials-section {
-  padding-block: clamp(3rem, 6vw, 5rem);
-  background: var(--surface);
-}
-.sample-review-notice {
-  max-width: 600px;
-  margin-inline: auto !important;
-  font-size: 0.78rem !important;
-}
-.review-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.5rem;
-}
-.review-card {
-  display: flex;
-  flex-direction: column;
-  padding: clamp(1.5rem, 2.5vw, 2rem);
-  border-radius: 12px;
-  background: var(--background);
-}
-.review-stars {
-  display: flex;
-  gap: 3px;
-  color: var(--accent-bright);
-  margin-bottom: 1rem;
-}
-.review-stars svg {
-  width: 14px;
-  height: 14px;
-  fill: currentColor;
-}
-.review-card h3 {
-  font-size: 1.05rem;
-  font-weight: 600;
-  margin: 0 0 0.6rem;
-}
-.review-card blockquote {
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-  line-height: 1.7;
-  margin: 0 0 1.5rem;
-}
-.review-author {
-  margin-top: auto;
-  display: grid;
-  gap: 0.3rem;
-}
-.review-author strong {
-  font-size: 0.85rem;
-  font-weight: 550;
-}
-.review-author span {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-}
-.review-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1.2rem;
-  margin-top: 1.75rem;
-}
-.review-controls .icon-button {
-  width: 30px;
-  height: 30px;
-}
-.review-controls .icon-button svg {
-  width: 17px;
-  height: 17px;
 }
 .fashion-footer {
   background: var(--surface);
@@ -1806,12 +1735,6 @@ html[lang="si"] .store-nav-row > a {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 2.5rem;
   }
-  .review-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .review-card:nth-child(3) {
-    display: none;
-  }
 }
 @media (max-width: 767px) {
   :root {
@@ -1845,18 +1768,6 @@ html[lang="si"] .store-nav-row > a {
   }
   .store-services p {
     font-size: 0.7rem;
-  }
-  .review-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .review-card:nth-child(2) {
-    display: none;
-  }
-  .review-card {
-    padding: 1.5rem;
-  }
-  .review-card blockquote {
-    font-size: 0.86rem;
   }
   .fashion-footer {
     padding-top: 2.5rem;

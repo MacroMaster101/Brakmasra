@@ -88,7 +88,6 @@ export function ProductCard({
           type="button"
           className={`product-save icon-button${saved && !removeOnly ? " is-saved" : ""}`}
           aria-label={`${saved ? t.storeUnsave : t.storeSave}: ${product.name}`}
-          title={saved ? t.storeUnsave : t.storeSave}
           aria-pressed={removeOnly ? undefined : saved}
           onClick={() => toggle(product.slug)}
         >
@@ -112,7 +111,7 @@ export function ProductCard({
         <div className="product-card-variants">
           <span
             className={`color-swatch ${product.colors[0]?.toLowerCase().includes("white") ? "swatch-white" : "swatch-black"}`}
-            title={product.colors.join(", ")}
+            data-tip={product.colors.join(", ")}
           />
           <span>{product.sizes.join(" / ")}</span>
         </div>

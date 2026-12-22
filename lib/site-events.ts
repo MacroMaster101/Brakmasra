@@ -28,9 +28,9 @@ export function musicTrack(event: SiteEventId | null): string {
   return SITE_EVENTS.find(({ id }) => id === event)?.music ?? MUSIC_TRACK;
 }
 
-/** Music is on by default; only a visitor's own mute keeps it silent. */
-export function musicAutostarts(saved: string | null) {
-  return saved !== "off";
+/** What the saved answer means on arrival: a first-time visitor has none, so they are asked. */
+export function musicPlan(saved: string | null): "ask" | "play" | "silent" {
+  return saved === "off" ? "silent" : saved === "on" ? "play" : "ask";
 }
 
 export const EVENT_SETTING_KEY = "event:active";

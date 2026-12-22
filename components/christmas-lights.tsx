@@ -218,6 +218,7 @@ export function ChristmasLights() {
     const theme = new MutationObserver(draw);
     const seen = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; restart(); });
     layout();
+    canvas.dataset.lit = "true";
     resize.observe(canvas);
     theme.observe(root, { attributeFilter: ["data-theme"] });
     seen.observe(canvas);

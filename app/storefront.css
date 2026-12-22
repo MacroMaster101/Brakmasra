@@ -1516,9 +1516,6 @@ html[lang="si"] .store-nav-row > a {
   background: var(--background);
   box-shadow: 0 4px 18px rgb(0 0 0 / 0.06);
 }
-.storefront-header[data-hidden="true"] {
-  transform: translateY(-100%);
-}
 .storefront-header:has(:focus-visible)[data-scrolled="true"] {
   transform: translateY(calc(-1 * var(--announcement-height)));
 }

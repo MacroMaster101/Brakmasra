@@ -1,0 +1,189 @@
+/* The slash through the emblem's A draws across the screen while the page loads,
+   then the screen opens along it. Both halves hold the same artwork, clipped at the slash. */
+.splash { display: none; }
+:root[data-splash] .splash {
+  --emblem: min(58vw, 44vh, 400px);
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: block;
+  overflow: hidden;
+  /* Safety net: the page is never left covered, even if the script stops. */
+  animation: splash-expire 0s 6s forwards;
+}
+.splash-half { position: absolute; inset: 0; background: var(--background); }
+.splash-half.is-top { clip-path: inset(0 0 50% 0); }
+.splash-half.is-bottom { clip-path: inset(calc(50% - 1px) 0 0 0); }
+/* The slash sits 59% down the emblem, so that point rests on the middle of the screen. */
+.splash-emblem {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--emblem);
+  aspect-ratio: 720 / 815;
+  translate: -50% -59%;
+  background: radial-gradient(circle at 50% 82%, var(--text) 0 34%, transparent 62%) 50% 82% / 400% 400% no-repeat;
+  mask: url("/images/splash-emblem.webp") center / 100% 100% no-repeat;
+  animation: splash-light 1.3s cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+.splash-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + var(--emblem) * 0.54);
+  margin: 0;
+  color: var(--text);
+  font: 700 clamp(1.5rem, 5vw, 2.1rem)/1 var(--body);
+  letter-spacing: -0.03em;
+  text-align: center;
+  animation: splash-name 0.6s 0.55s ease-out backwards;
+}
+.splash-cut {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 1px);
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-bright) 12% 88%, transparent);
+  transform: scaleX(0.92);
+  animation: splash-cut 3.6s 0.3s cubic-bezier(0.1, 0.7, 0.2, 1) backwards;
+}
+:root[data-splash="out"] .splash { pointer-events: none; }
+:root[data-splash="out"] .splash-half { transition: transform 0.75s 0.15s cubic-bezier(0.75, 0, 0.2, 1); }
+:root[data-splash="out"] .splash-half.is-top { transform: translateY(-51%); }
+:root[data-splash="out"] .splash-half.is-bottom { transform: translateY(51%); }
+:root[data-splash="out"] .splash-cut { opacity: 0; transition: opacity 0.35s 0.15s; }
+@keyframes splash-light { from { background-size: 0% 0%; } }
+@keyframes splash-name { from { opacity: 0; } }
+@keyframes splash-cut { from { transform: scaleX(0); } }
+@keyframes splash-expire { to { visibility: hidden; } }
+
+/* Photo prints hang in the dark around the emblem, a little out of focus, and scatter as it opens. */
+.splash-print {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: calc(clamp(84px, 13vw, 210px) * var(--scale));
+  translate: -50% -50%;
+  rotate: var(--tilt);
+  filter: blur(1.2px);
+  animation: splash-print-in 0.9s calc(0.15s + var(--turn) * 0.09s) cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.splash-photo {
+  aspect-ratio: 3 / 4;
+  border: clamp(4px, 0.5vw, 8px) solid #f5f5f6;
+  border-bottom-width: clamp(14px, 1.8vw, 30px);
+  background: #c7c9ca center / cover;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.38);
+  opacity: 0.82;
+  animation: splash-float 4.6s calc(var(--turn) * -1.3s) ease-in-out infinite alternate;
+}
+.splash-photo.is-caged-freedom { background-image: url("/images/splash/caged-freedom.webp"); }
+.splash-photo.is-paradise-lost { background-image: url("/images/splash/paradise-lost.webp"); }
+.splash-photo.is-vigorous-archangel { background-image: url("/images/splash/vigorous-archangel.webp"); }
+.splash-photo.is-intoxicated-medusa { background-image: url("/images/splash/intoxicated-medusa.webp"); }
+:root[data-splash="out"] .splash-print { opacity: 0; transform: translate(var(--out-x), var(--out-y)) scale(1.25); transition: transform 0.85s cubic-bezier(0.5, 0, 0.2, 1), opacity 0.7s 0.1s; }
+
+.splash-embers { position: absolute; inset: 0; }
+.splash-embers span {
+  position: absolute;
+  left: var(--x);
+  bottom: -12px;
+  width: var(--size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--accent-bright);
+  box-shadow: 0 0 10px 1px color-mix(in srgb, var(--accent-bright) 60%, transparent);
+  opacity: 0;
+  animation: splash-ember var(--time) var(--delay) linear infinite;
+}
+.splash-embers span:nth-child(3n) { background: var(--text); box-shadow: 0 0 10px color-mix(in srgb, var(--text) 40%, transparent); }
+/* At Christmas two in three are snowflakes falling instead. */
+:root[data-event="christmas"] .splash-embers span:not(:nth-child(3n + 1)) {
+  width: calc(var(--size) * 3.8);
+  border-radius: 0;
+  background: var(--event-snow);
+  box-shadow: none;
+  mask: url("/images/events/snowflake.svg") center / contain no-repeat;
+  animation-direction: reverse;
+}
+:root[data-splash="out"] .splash-embers { opacity: 0; transition: opacity 0.4s; }
+/* Tall screens: the prints move to the space above and below the emblem. */
+@media (max-aspect-ratio: 4/5) {
+  .splash-print { width: calc(clamp(74px, 24vw, 190px) * var(--scale)); }
+  .splash-print:is(:nth-child(4), :nth-child(6)) { left: 19%; }
+  .splash-print:is(:nth-child(5), :nth-child(7)) { left: 82%; }
+  .splash-print:is(:nth-child(4), :nth-child(5)) { top: 15%; }
+  .splash-print:is(:nth-child(6), :nth-child(7)) { top: 85%; }
+}
+@keyframes splash-print-in { from { opacity: 0; transform: translateY(36px) scale(0.9); } }
+@keyframes splash-float { from { transform: translateY(-9px) rotate(-1.4deg); } to { transform: translateY(9px) rotate(1.4deg); } }
+@keyframes splash-ember {
+  0% { transform: none; opacity: 0; }
+  12% { opacity: 0.85; }
+  60% { opacity: 0.6; }
+  100% { transform: translate(var(--sway), -88vh); opacity: 0; }
+}
+
+/* ---- Event dress (event-dress.tsx), on the opening screen and the music welcome ---- */
+.splash-event, .music-welcome-event { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.event-string { position: absolute; top: 0; left: 50%; max-width: none; translate: -50% 0; overflow: visible; }
+.event-cord { fill: none; stroke: color-mix(in srgb, var(--text) 45%, transparent); stroke-width: 1.5; }
+.event-cap { fill: color-mix(in srgb, var(--text) 60%, var(--background)); }
+.event-bulb { fill: #e02a38; filter: drop-shadow(0 0 7px rgb(224 42 56 / 0.75)); }
+.event-string g g:nth-of-type(even) .event-bulb { fill: #fff; stroke: rgb(120 120 135 / 0.45); filter: drop-shadow(0 0 7px rgb(255 255 255 / 0.7)); }
+.splash-event .event-string { scale: 1.25; transform-origin: 50% 0; }
+:root[data-splash="out"] .splash-event { opacity: 0; transform: translateY(-90px); transition: transform 0.6s, opacity 0.5s 0.1s; }
+
+/* The hat hangs on the point of the A and leaves with the top half. */
+.splash-hat {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - var(--emblem) * 0.668);
+  width: calc(var(--emblem) * 0.27);
+  aspect-ratio: 1.15;
+  translate: -46% -58%;
+  rotate: -12deg;
+  background: url("/images/events/santa-hat.svg") center bottom / contain no-repeat;
+}
+.is-bottom .splash-hat { display: none; }
+:root[data-theme="light"] .splash-hat { background-image: url("/images/events/santa-hat-light.svg"); }
+
+/* Halloween: a low moon behind the emblem, with bats circling it. */
+:root[data-event="halloween"] .splash-half {
+  background: radial-gradient(circle at 50% 42%, #5a2c12 0, #6d3413 min(29vw, 23vh), rgb(255 138 42 / 0.16) calc(min(29vw, 23vh) + 2px), transparent min(60vw, 48vh)) var(--background);
+}
+.event-dress-bat { position: absolute; width: clamp(38px, 5vw, 78px); fill: #050307; filter: drop-shadow(0 0 5px rgb(255 138 42 / 0.55)); }
+.splash-event .event-dress-bat:nth-child(1) { left: 29%; top: 17%; rotate: -12deg; }
+.splash-event .event-dress-bat:nth-child(2) { left: 64%; top: 12%; rotate: 9deg; scale: 0.8; }
+.splash-event .event-dress-bat:nth-child(3) { left: 71%; top: 46%; rotate: 16deg; scale: 0.65; }
+.splash-event .event-dress-bat:nth-child(4) { left: 23%; top: 55%; rotate: -8deg; scale: 0.7; }
+.music-welcome-event .event-dress-bat { width: 48px; }
+.music-welcome-event .event-dress-bat:nth-child(1) { left: 13%; top: 44px; rotate: -12deg; }
+.music-welcome-event .event-dress-bat:nth-child(2) { right: 12%; top: 30px; rotate: 10deg; }
+.music-welcome-event .event-dress-bat:nth-child(3) { right: 20%; top: 104px; rotate: 16deg; scale: 0.6; }
+.music-welcome-event .event-dress-bat:nth-child(4) { left: 21%; top: 116px; rotate: -6deg; scale: 0.55; }
+
+/* The record wears the hat too, and the lights hang above it. */
+.music-record-stand { position: relative; margin-bottom: 24px; }
+:root[data-event="christmas"] .music-welcome-body { padding-top: 92px; }
+:root[data-event="christmas"] .music-record-stand::after {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: -26px;
+  width: 60px;
+  aspect-ratio: 1.15;
+  rotate: -28deg;
+  background: url("/images/events/santa-hat.svg") center bottom / contain no-repeat;
+}
+:root[data-event="christmas"][data-theme="light"] .music-record-stand::after { background-image: url("/images/events/santa-hat-light.svg"); }
+.music-welcome :is(h2, p, .music-welcome-actions) { position: relative; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .event-bulb { animation: bulb-glow 2.4s var(--blink) ease-in-out infinite; }
+  .event-dress-bat { animation: bat-hover 1.7s ease-in-out infinite alternate; }
+  .event-dress-bat:nth-child(even) { animation-delay: -0.9s; }
+}
+@keyframes bulb-glow { 50% { opacity: 0.45; } }
+@keyframes bat-hover { from { transform: translateY(-8px) scaleY(1); } 50% { transform: translateY(0) scaleY(0.72); } to { transform: translateY(8px) scaleY(1); } }

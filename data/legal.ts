@@ -73,7 +73,8 @@ const privacyEn: LegalDocument = {
         { type: "list", items: [
           "Supabase: database and account sign-in.",
           "Vercel: website hosting, plus anonymous traffic and performance statistics that do not use cookies.",
-          "Google: optional sign-in with your Google account.",
+          "Google: optional sign-in with your Google account, and the Gmail inbox where we read support email.",
+          "Cloudflare and Resend: delivering email to and from our support address.",
         ] },
         { type: "p", text: "Order chats take place on WhatsApp, which handles your messages under its own terms and privacy policy." },
         { type: "p", text: "These providers may process data on servers outside Sri Lanka." },
@@ -200,7 +201,8 @@ const privacySi: LegalDocument = {
         { type: "list", items: [
           "Supabase: දත්ත ගබඩාව සහ ගිණුම් පිවිසීම.",
           "Vercel: වෙබ් අඩවි සත්කාරය, සහ කුකී භාවිත නොකරන නිර්නාමික ගමනාගමන හා ක්‍රියාකාරිත්ව සංඛ්‍යාලේඛන.",
-          "Google: ඔබගේ Google ගිණුම සමඟ විකල්ප පිවිසීම.",
+          "Google: ඔබගේ Google ගිණුම සමඟ විකල්ප පිවිසීම, සහ අපි සහාය ඊමේල් කියවන Gmail එන ලිපි පෙට්ටිය.",
+          "Cloudflare සහ Resend: අපගේ සහාය ලිපිනයට ලැබෙන සහ එයින් යවන ඊමේල් බෙදා හැරීම.",
         ] },
         { type: "p", text: "ඇණවුම් කතාබහ සිදුවන්නේ WhatsApp හරහා වන අතර, එය ඔබගේ පණිවිඩ හසුරුවන්නේ එහිම නියම සහ රහස්‍යතා ප්‍රතිපත්තිය යටතේය." },
         { type: "p", text: "මෙම සේවා සපයන්නන් ශ්‍රී ලංකාවෙන් පිටත පිහිටි සේවාදායකවල දත්ත සැකසිය හැක." },

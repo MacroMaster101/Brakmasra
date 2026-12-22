@@ -5,7 +5,7 @@ export const site = {
   description:
     "Official BRAKMASRA merchandise: dark apparel and accessories inspired by mysterious journeys and haunted places, released in limited drops.",
   summary: "Dark apparel and accessories from BRAKMASRA, released in limited, verified drops.",
-  /** Public customer-support inbox (Spacemail). */
+  /** Public customer-support inbox (forwarded by Cloudflare Email Routing). */
   supportEmail: "support@brakmasra.com",
   /** Official profiles, as given by the owner. */
   profiles: {

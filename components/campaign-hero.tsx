@@ -33,6 +33,8 @@ function CampaignSlide({
   active: boolean;
 }) {
   const { t } = useLanguage();
+  // The page keeps one main heading; the other slides sit below it.
+  const Title = index === 0 ? "h1" : "h2";
   return (
     <div
       className="campaign-stage"
@@ -54,7 +56,7 @@ function CampaignSlide({
       <div className="campaign-overlay" />
       <div className="campaign-inner">
         <div className="campaign-copy">
-          <h1>{slide.title}</h1>
+          <Title>{slide.title}</Title>
           <p>{slide.description}</p>
           <Link
             className="button button-primary campaign-cta"

@@ -10,7 +10,7 @@
 .campaign-hero .campaign-inner, .about-campaign-inner { padding-left: var(--hero-inset); }
 @media (min-width: 1800px) {
   .campaign-hero .campaign-copy { max-width: 34vw; }
-  .campaign-hero .campaign-copy h1, .about-campaign-copy h1 { font-size: clamp(64px, 3.7vw, 112px); }
+  .campaign-hero .campaign-copy :is(h1, h2), .about-campaign-copy h1 { font-size: clamp(64px, 3.7vw, 112px); }
   .campaign-hero .campaign-copy p, .about-campaign-copy p { max-width: 34ch; font-size: clamp(20px, 1.15vw, 32px); }
   .campaign-hero .campaign-cta, .about-campaign-copy .button { min-height: clamp(52px, 2.9vw, 76px); padding-inline: clamp(28px, 1.7vw, 48px); font-size: clamp(17px, 0.95vw, 26px); }
 }
@@ -30,7 +30,7 @@
   /* The corners belong to the music and chat buttons, so the arrows stand beside the dots. */
   .campaign-hero .campaign-side-arrow.campaign-prev { left: calc(50% - 112px); }
   .campaign-hero .campaign-side-arrow.campaign-next { right: calc(50% - 112px); }
-  .campaign-hero .campaign-copy h1, .about-campaign-copy h1 { font-size: clamp(26px, 4vw, 38px); }
+  .campaign-hero .campaign-copy :is(h1, h2), .about-campaign-copy h1 { font-size: clamp(26px, 4vw, 38px); }
   .campaign-hero .campaign-copy p, .about-campaign-copy p { margin-block: 8px 14px; font-size: 16px; line-height: 1.45; }
   :root[data-event="christmas"] :is(.campaign-stage, .about-campaign) {
     --veil: var(--background);
@@ -254,3 +254,10 @@
   .storefront-header .mobile-drawer-login { min-width: 0; min-height: 44px; }
   .mobile-drawer-login svg { flex: none; }
 }
+
+/* ---- Tap targets ---- */
+/* The padding grows the area that answers a tap; the matching margin keeps the layout as it was. */
+.store-topbar p a { display: inline-block; padding-block: 8px; margin-block: -8px; }
+.product-card-info > a { display: block; padding-block: 5px; margin-block: -5px; }
+.contact-editorial .consent input, .newsletter-compact .consent input, .consent input { width: 24px; height: 24px; margin-top: 0; }
+@media (max-width: 345px) { .store-topbar p a { display: none; } }

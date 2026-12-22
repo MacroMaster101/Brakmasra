@@ -15,7 +15,6 @@ import { NewsletterForm } from "@/components/newsletter-form";
 import { Reveal } from "@/components/reveal";
 import { useLanguage } from "@/components/language-provider";
 import type { Product } from "@/data/products";
-import { Testimonials } from "@/components/testimonials";
 import { CampaignHero } from "@/components/campaign-hero";
 import { ChristmasSale } from "@/components/christmas-sale";
 import type { SiteEventId } from "@/lib/site-events";
@@ -231,7 +230,6 @@ export function HomeView({
           <p>{t.storeDeliveryDesc}</p>
         </Link>
       </section>
-      <Testimonials />
       <section className="page-shell lookbook-section" id="lookbook">
         <Reveal>
           <div className="store-section-heading">

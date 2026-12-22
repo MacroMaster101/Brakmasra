@@ -8,7 +8,7 @@ import type { Language } from "@/lib/i18n";
   Inline links use [label](/path) for pages on this site, or
   [label](mailto:address) for the support inbox.
 */
-export const LEGAL_UPDATED = "2026-09-25";
+export const LEGAL_UPDATED = "2026-12-22";
 
 export type LegalBlock = { type: "p"; text: string } | { type: "list"; items: string[] };
 export type LegalSection = { id: string; title: string; blocks: LegalBlock[] };
@@ -23,7 +23,7 @@ const privacyEn: LegalDocument = {
       id: "who-we-are",
       title: "Who we are",
       blocks: [
-        { type: "p", text: "BRAKMASRA (\"we\", \"us\", \"our\") is the official store of the BRAKMASRA channel, operated from Sri Lanka. This policy covers the website at brakmasra.com, including member accounts, the contact form, and drop alerts." },
+        { type: "p", text: "BRAKMASRA (\"we\", \"us\", \"our\") is the official store of the BRAKMASRA channel, operated from Sri Lanka. This policy covers the website at brakmasra.com, including member accounts, the contact form, drop alerts, and orders you send us on WhatsApp." },
       ],
     },
     {
@@ -34,10 +34,11 @@ const privacyEn: LegalDocument = {
           "Account details: your name, email address, and password when you create an account, and a mobile number if you choose to add one. Passwords are stored in hashed form by our authentication provider; we never see them in plain text.",
           "Google sign-in: if you choose Continue with Google, we receive your name, email address, and profile picture from your Google account.",
           "Contact messages: the name, email address, topic, and message you send through the contact form.",
+          "WhatsApp orders: the items you want and the details you send us in the chat, such as your name, delivery address, and phone number.",
           "Drop alerts: your email address and the time you agreed to receive them.",
           "Technical data: your IP address and basic browser information, processed when you use the site to keep it secure and working.",
         ] },
-        { type: "p", text: "Ordering is not open yet, so we do not collect payment card details or delivery addresses. This policy will be updated before that changes." },
+        { type: "p", text: "Card payment is not open on this site yet, so we do not collect payment card details. This policy will be updated before that changes." },
       ],
     },
     {
@@ -46,6 +47,7 @@ const privacyEn: LegalDocument = {
       blocks: [
         { type: "list", items: [
           "To create and run your account and keep you signed in.",
+          "To confirm and deliver the orders you send us on WhatsApp.",
           "To contact you about your orders and deliveries, using the mobile number you gave us.",
           "To reply to messages you send us.",
           "To send the drop alerts you asked for.",
@@ -73,6 +75,7 @@ const privacyEn: LegalDocument = {
           "Vercel: website hosting, plus anonymous traffic and performance statistics that do not use cookies.",
           "Google: optional sign-in with your Google account.",
         ] },
+        { type: "p", text: "Order chats take place on WhatsApp, which handles your messages under its own terms and privacy policy." },
         { type: "p", text: "These providers may process data on servers outside Sri Lanka." },
       ],
     },
@@ -126,7 +129,7 @@ const privacyEn: LegalDocument = {
       id: "changes",
       title: "Changes to this policy",
       blocks: [
-        { type: "p", text: "We will update this page when our practices change, for example before ordering opens. The date at the top shows when it last changed." },
+        { type: "p", text: "We will update this page when our practices change, for example before card payment opens. The date at the top shows when it last changed." },
       ],
     },
     {
@@ -147,7 +150,7 @@ const privacySi: LegalDocument = {
       id: "who-we-are",
       title: "අප කවුද",
       blocks: [
-        { type: "p", text: "BRAKMASRA (\"අපි\", \"අපගේ\") යනු ශ්‍රී ලංකාවේ සිට ක්‍රියාත්මක වන BRAKMASRA නාලිකාවේ නිල වෙළඳසැලයි. මෙම ප්‍රතිපත්තිය සාමාජික ගිණුම්, සම්බන්ධ වීමේ පෝරමය සහ නිකුතු දැනුම්දීම් ඇතුළුව brakmasra.com වෙබ් අඩවියට අදාළ වේ." },
+        { type: "p", text: "BRAKMASRA (\"අපි\", \"අපගේ\") යනු ශ්‍රී ලංකාවේ සිට ක්‍රියාත්මක වන BRAKMASRA නාලිකාවේ නිල වෙළඳසැලයි. මෙම ප්‍රතිපත්තිය සාමාජික ගිණුම්, සම්බන්ධ වීමේ පෝරමය, නිකුතු දැනුම්දීම් සහ ඔබ WhatsApp හරහා එවන ඇණවුම් ඇතුළුව brakmasra.com වෙබ් අඩවියට අදාළ වේ." },
       ],
     },
     {
@@ -158,10 +161,11 @@ const privacySi: LegalDocument = {
           "ගිණුම් විස්තර: ඔබ ගිණුමක් සාදන විට ඔබගේ නම, ඊමේල් ලිපිනය සහ මුරපදය, සහ ඔබ එක් කිරීමට තෝරා ගන්නේ නම් ජංගම දුරකථන අංකය. මුරපද අපගේ සත්‍යාපන සේවාව විසින් ආරක්ෂිත (hash කළ) ආකාරයෙන් ගබඩා කරයි; අපට ඒවා කිසිවිටෙක සාමාන්‍ය පෙළෙන් නොපෙනේ.",
           "Google හරහා පිවිසීම: ඔබ Google සමඟ ඉදිරියට යාම තෝරා ගන්නේ නම්, ඔබගේ Google ගිණුමෙන් නම, ඊමේල් ලිපිනය සහ පැතිකඩ ඡායාරූපය අපට ලැබේ.",
           "සම්බන්ධ වීමේ පණිවිඩ: සම්බන්ධ වීමේ පෝරමය හරහා ඔබ එවන නම, ඊමේල් ලිපිනය, මාතෘකාව සහ පණිවිඩය.",
+          "WhatsApp ඇණවුම්: ඔබට අවශ්‍ය භාණ්ඩ සහ ඔබගේ නම, බෙදාහැරීමේ ලිපිනය සහ දුරකථන අංකය වැනි ඔබ කතාබහේදී අපට එවන විස්තර.",
           "නිකුතු දැනුම්දීම්: ඔබගේ ඊමේල් ලිපිනය සහ ඒවා ලබා ගැනීමට ඔබ එකඟ වූ වේලාව.",
           "තාක්ෂණික දත්ත: වෙබ් අඩවිය ආරක්ෂිතව සහ නිසි ලෙස ක්‍රියාත්මක කිරීම සඳහා ඔබගේ IP ලිපිනය සහ මූලික බ්‍රවුසර තොරතුරු.",
         ] },
-        { type: "p", text: "ඇණවුම් තවමත් විවෘත කර නැති නිසා, අපි ගෙවීම් කාඩ්පත් විස්තර හෝ බෙදාහැරීමේ ලිපින එකතු නොකරමු. එය වෙනස් වීමට පෙර මෙම ප්‍රතිපත්තිය යාවත්කාලීන කෙරේ." },
+        { type: "p", text: "මෙම වෙබ් අඩවියේ කාඩ්පත් ගෙවීම් තවමත් විවෘත කර නැති නිසා, අපි ගෙවීම් කාඩ්පත් විස්තර එකතු නොකරමු. එය වෙනස් වීමට පෙර මෙම ප්‍රතිපත්තිය යාවත්කාලීන කෙරේ." },
       ],
     },
     {
@@ -170,6 +174,7 @@ const privacySi: LegalDocument = {
       blocks: [
         { type: "list", items: [
           "ඔබගේ ගිණුම සාදා පවත්වාගෙන යාමට සහ ඔබව පිවිසී සිටින තත්ත්වයේ තබා ගැනීමට.",
+          "ඔබ WhatsApp හරහා එවන ඇණවුම් තහවුරු කර බෙදාහැරීමට.",
           "ඔබ ලබා දුන් ජංගම දුරකථන අංකය භාවිතයෙන් ඔබගේ ඇණවුම් සහ බෙදාහැරීම් ගැන ඔබව සම්බන්ධ කර ගැනීමට.",
           "ඔබ අපට එවන පණිවිඩවලට පිළිතුරු දීමට.",
           "ඔබ ඉල්ලූ නිකුතු දැනුම්දීම් එවීමට.",
@@ -197,6 +202,7 @@ const privacySi: LegalDocument = {
           "Vercel: වෙබ් අඩවි සත්කාරය, සහ කුකී භාවිත නොකරන නිර්නාමික ගමනාගමන හා ක්‍රියාකාරිත්ව සංඛ්‍යාලේඛන.",
           "Google: ඔබගේ Google ගිණුම සමඟ විකල්ප පිවිසීම.",
         ] },
+        { type: "p", text: "ඇණවුම් කතාබහ සිදුවන්නේ WhatsApp හරහා වන අතර, එය ඔබගේ පණිවිඩ හසුරුවන්නේ එහිම නියම සහ රහස්‍යතා ප්‍රතිපත්තිය යටතේය." },
         { type: "p", text: "මෙම සේවා සපයන්නන් ශ්‍රී ලංකාවෙන් පිටත පිහිටි සේවාදායකවල දත්ත සැකසිය හැක." },
       ],
     },
@@ -250,7 +256,7 @@ const privacySi: LegalDocument = {
       id: "changes",
       title: "මෙම ප්‍රතිපත්තියේ වෙනස්කම්",
       blocks: [
-        { type: "p", text: "අපගේ ක්‍රියාපටිපාටි වෙනස් වන විට, උදාහරණයක් ලෙස ඇණවුම් විවෘත කිරීමට පෙර, අපි මෙම පිටුව යාවත්කාලීන කරන්නෙමු. ඉහළින් ඇති දිනය එය අවසන් වරට වෙනස් කළ දිනය පෙන්වයි." },
+        { type: "p", text: "අපගේ ක්‍රියාපටිපාටි වෙනස් වන විට, උදාහරණයක් ලෙස කාඩ්පත් ගෙවීම් විවෘත කිරීමට පෙර, අපි මෙම පිටුව යාවත්කාලීන කරන්නෙමු. ඉහළින් ඇති දිනය එය අවසන් වරට වෙනස් කළ දිනය පෙන්වයි." },
       ],
     },
     {
@@ -276,9 +282,10 @@ const termsEn: LegalDocument = {
     },
     {
       id: "store",
-      title: "The upcoming store",
+      title: "Products and orders",
       blocks: [
-        { type: "p", text: "The store is in a pre-launch stage. Products are shown as previews: their images, descriptions, sizes, and prices may change before release, and ordering is not open yet. Purchase terms covering payment, delivery, and returns will be published here before ordering opens, and will apply to every order." },
+        { type: "p", text: "You can send us an order on WhatsApp. Sending the message does not charge you and does not confirm the order: we confirm stock, delivery, and payment with you in the chat first. Card payment on this site is not open yet." },
+        { type: "p", text: "Product images, descriptions, sizes, and prices may change until your order is confirmed. We have not published written terms for delivery, returns, and refunds yet, so please ask us about them in the chat before you confirm an order." },
       ],
     },
     {
@@ -372,9 +379,10 @@ const termsSi: LegalDocument = {
     },
     {
       id: "store",
-      title: "ඉදිරි වෙළඳසැල",
+      title: "භාණ්ඩ සහ ඇණවුම්",
       blocks: [
-        { type: "p", text: "වෙළඳසැල නිකුත් කිරීමට පෙර අදියරේ පවතී. භාණ්ඩ පෙරදසුන් ලෙස පෙන්වා ඇත: ඒවායේ රූප, විස්තර, ප්‍රමාණ සහ මිල නිකුතුවට පෙර වෙනස් විය හැකි අතර, ඇණවුම් තවමත් විවෘත නැත. ගෙවීම්, බෙදාහැරීම සහ ආපසු ලබා දීම් ආවරණය කරන මිලදී ගැනීමේ නියම ඇණවුම් විවෘත කිරීමට පෙර මෙහි පළ කෙරෙන අතර, ඒවා සෑම ඇණවුමකටම අදාළ වේ." },
+        { type: "p", text: "ඔබට WhatsApp හරහා අපට ඇණවුමක් එවිය හැක. පණිවිඩය එවීමෙන් ඔබගෙන් මුදල් අය නොවන අතර ඇණවුම තහවුරු වන්නේද නැත: අපි පළමුව තොග, බෙදාහැරීම සහ ගෙවීම කතාබහේදී ඔබ සමඟ තහවුරු කරමු. මෙම වෙබ් අඩවියේ කාඩ්පත් ගෙවීම් තවමත් විවෘත නැත." },
+        { type: "p", text: "ඔබගේ ඇණවුම තහවුරු වන තෙක් භාණ්ඩවල රූප, විස්තර, ප්‍රමාණ සහ මිල වෙනස් විය හැක. බෙදාහැරීම, ආපසු භාරදීම් සහ මුදල් ආපසු ගෙවීම් පිළිබඳ ලිඛිත නියම අපි තවමත් පළ කර නැත. එබැවින් ඇණවුමක් තහවුරු කිරීමට පෙර කරුණාකර ඒවා ගැන කතාබහේදී අපෙන් අසන්න." },
       ],
     },
     {

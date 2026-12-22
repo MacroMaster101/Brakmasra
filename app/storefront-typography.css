@@ -220,27 +220,8 @@ textarea {
 }
 .collection-tile-copy h3,
 .store-services h3,
-.review-card h3 {
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.4;
-}
 .collection-tile-copy p,
 .store-services p,
-.review-card blockquote {
-  font-size: 16px;
-  line-height: 1.65;
-}
-.review-author strong {
-  font-size: 16px;
-  font-weight: 650;
-}
-.review-author span {
-  font-size: 14px;
-}
-.sample-review-notice {
-  font-size: 14px !important;
-}
 .consent,
 .form-status,
 .checkout-note,
@@ -740,7 +721,7 @@ textarea {
 .shop-mega-tile-copy {
   white-space: normal;
 }
-.campaign-hero .campaign-copy h1 {
+.campaign-hero .campaign-copy :is(h1, h2) {
   font-weight: 700;
   line-height: 1.15;
 }
@@ -797,7 +778,7 @@ textarea {
   .campaign-hero .campaign-copy {
     width: 72%;
   }
-  .campaign-hero .campaign-copy h1 {
+  .campaign-hero .campaign-copy :is(h1, h2) {
     font-size: clamp(30px, 8vw, 40px);
     line-height: 1.15;
     margin-bottom: 16px;
@@ -956,7 +937,7 @@ html[lang="si"]
   font-size: 14px;
   line-height: 1.6;
 }
-html[lang="si"] .campaign-hero .campaign-copy h1 {
+html[lang="si"] .campaign-hero .campaign-copy :is(h1, h2) {
   line-height: 1.45;
 }
 @media (max-width: 767px) {
@@ -966,7 +947,7 @@ html[lang="si"] .campaign-hero .campaign-copy h1 {
   html[lang="si"] .campaign-hero .campaign-copy {
     width: 85%;
   }
-  html[lang="si"] .campaign-hero .campaign-copy h1 {
+  html[lang="si"] .campaign-hero .campaign-copy :is(h1, h2) {
     font-size: 28px;
   }
 }

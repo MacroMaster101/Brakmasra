@@ -73,7 +73,6 @@ export function pageFieldGroup(field: string) {
     const groups: [string, RegExp][] = [
       ["Currency & preferences", /^store(?:Currency|Lkr|Usd|Exchange|LightTheme|DarkTheme)/],
       ["Hero carousel", /^store(?:Campaign|Second|NextSlide|PrevSlide|PauseSlides|PlaySlides|Collection$)/],
-      ["Reviews", /^store(?:Testimonials|Sample|Review)/],
       ["Search & quick view", /^store(?:RecentSearch|ClearHistory|NoSearchHistory|Search|QuickView|ViewDetails|Close$|ViewAll$)/],
       ["Wishlist", /^store(?:Saved$|Wishlist|Save$|Unsave|EmptySaved)/],
       ["Footer", /^store(?:Information|QuickShop|CustomerServices|Footer|Payment|Subscribe)/],

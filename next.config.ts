@@ -27,6 +27,12 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // These files keep their names, so browsers reuse them for a week and then check again.
+      // To replace one sooner, give the new file a new name.
+      ...["/audio/:file*", "/images/events/:file*"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
+      })),
     ];
   },
 };

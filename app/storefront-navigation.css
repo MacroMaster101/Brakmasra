@@ -322,7 +322,7 @@
   padding: 0;
   animation: none;
 }
-.campaign-hero .campaign-copy h1 {
+.campaign-hero .campaign-copy :is(h1, h2) {
   margin: 0 0 22px;
   font: 600 clamp(48px, 4.2vw, 76px)/1.03 var(--display);
   letter-spacing: -0.025em;
@@ -441,7 +441,7 @@
   width: 7px;
   height: 7px;
 }
-html[lang="si"] .campaign-hero .campaign-copy h1 {
+html[lang="si"] .campaign-hero .campaign-copy :is(h1, h2) {
   font-size: clamp(36px, 3.5vw, 62px);
   line-height: 1.35;
   letter-spacing: -0.02em;
@@ -585,7 +585,7 @@ html[lang="si"] .store-nav-row > a {
   .campaign-hero .campaign-copy {
     width: 63%;
   }
-  .campaign-hero .campaign-copy h1 {
+  .campaign-hero .campaign-copy :is(h1, h2) {
     font-size: clamp(44px, 5.1vw, 58px);
   }
   .campaign-prev {
@@ -692,7 +692,7 @@ html[lang="si"] .store-nav-row > a {
     width: 62%;
     padding: 0;
   }
-  .campaign-hero .campaign-copy h1 {
+  .campaign-hero .campaign-copy :is(h1, h2) {
     font-size: clamp(32px, 8.8vw, 42px);
     margin-bottom: 24px;
     line-height: 1.04;
@@ -737,7 +737,7 @@ html[lang="si"] .store-nav-row > a {
   .campaign-hero .campaign-controls {
     bottom: 9px;
   }
-  html[lang="si"] .campaign-hero .campaign-copy h1 {
+  html[lang="si"] .campaign-hero .campaign-copy :is(h1, h2) {
     font-size: clamp(27px, 7.8vw, 36px);
     line-height: 1.4;
   }
@@ -752,7 +752,7 @@ html[lang="si"] .store-nav-row > a {
   .campaign-hero .campaign-copy {
     width: 100%;
   }
-  .campaign-hero .campaign-copy h1 {
+  .campaign-hero .campaign-copy :is(h1, h2) {
     font-size: 32px;
   }
 }

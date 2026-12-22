@@ -49,7 +49,7 @@
   padding: 56px 24px 88px clamp(80px, 6vw, 112px);
 }
 .campaign-hero .campaign-copy { width: 100%; max-width: 600px; min-width: 0; }
-.campaign-hero .campaign-copy h1 { font-size: clamp(40px, 3.8vw, 64px); overflow-wrap: break-word; }
+.campaign-hero .campaign-copy :is(h1, h2) { font-size: clamp(40px, 3.8vw, 64px); overflow-wrap: break-word; }
 .campaign-hero .campaign-copy p { color: var(--text-secondary); }
 .campaign-hero .campaign-side-arrow { background: var(--surface); color: var(--text); }
 .campaign-hero .campaign-side-arrow:hover { background: var(--text); color: var(--background); }
@@ -104,7 +104,7 @@
   .campaign-photograph { grid-column: 1; grid-row: 1; height: clamp(280px, 80vw, 520px); }
   .campaign-hero .campaign-inner { grid-column: 1; grid-row: 2; padding: 28px var(--page-gutter) 76px; }
   .campaign-hero .campaign-copy { width: 100%; max-width: 650px; }
-  .campaign-hero .campaign-copy h1 { font-size: clamp(32px, 5vw, 44px); line-height: 1.18; }
+  .campaign-hero .campaign-copy :is(h1, h2) { font-size: clamp(32px, 5vw, 44px); line-height: 1.18; }
   .campaign-hero .campaign-copy p { display: block; }
   .about-campaign { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .about-campaign-picture { grid-column: 1; grid-row: 1; height: clamp(280px, 80vw, 520px); }
@@ -117,15 +117,15 @@
   .storefront-header .nav-account-quick .button { min-width: 0; padding-inline: 16px; overflow-wrap: normal; word-break: normal; }
 }
 @media (max-width: 767px) {
-  .campaign-hero .campaign-copy h1 { font-size: clamp(30px, 8vw, 42px); }
+  .campaign-hero .campaign-copy :is(h1, h2) { font-size: clamp(30px, 8vw, 42px); }
   .pdp-tabs { flex-wrap: wrap; gap: 4px 20px; overflow: visible; }
   .pdp-tabs button { flex-shrink: 1; min-width: 0; text-align: start; overflow-wrap: anywhere; }
 }
 @media (min-width: 992px) {
   html[lang="si"] .campaign-hero { min-height: max(640px, calc(100svh - var(--announcement-height))); }
 }
-html[lang="si"] .campaign-hero .campaign-copy h1 { font-size: clamp(28px, 3vw, 48px); line-height: 1.5; }
+html[lang="si"] .campaign-hero .campaign-copy :is(h1, h2) { font-size: clamp(28px, 3vw, 48px); line-height: 1.5; }
 @media (max-width: 767px) {
   html[lang="si"] .campaign-hero .campaign-copy { width: 100%; }
-  html[lang="si"] .campaign-hero .campaign-copy h1 { font-size: clamp(26px, 6.8vw, 32px); }
+  html[lang="si"] .campaign-hero .campaign-copy :is(h1, h2) { font-size: clamp(26px, 6.8vw, 32px); }
 }

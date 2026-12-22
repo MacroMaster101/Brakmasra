@@ -1,8 +1,9 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientLimit, readJsonBody, requestKey, sameOrigin } from "@/lib/request";
 import { getSupabaseServerClient } from "@/lib/supabase";
 import { contactSchema } from "@/lib/contact";
+import { sendContactAlert } from "@/lib/contact-email";
 
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return NextResponse.json({ message: "Invalid request origin." }, { status: 403 });
@@ -21,5 +22,6 @@ export async function POST(request: NextRequest) {
   });
 
   if (error) return NextResponse.json({ message: "Your message could not be saved. Please try again later." }, { status: 503 });
+  after(() => sendContactAlert(parsed.data));
   return NextResponse.json({ message: "Your message has been received." }, { status: 201 });
 }

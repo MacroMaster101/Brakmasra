@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { translations } from "@/lib/i18n";
-import { musicAutostarts, musicTrack, MUSIC_TRACK, musicVolume } from "@/lib/site-events";
+import { musicPlan, musicTrack, MUSIC_TRACK, musicVolume, type SiteEventId } from "@/lib/site-events";
 vi.mock("@/components/language-provider", () => ({ useLanguage: () => ({ t: translations.en, lang: "en", setLang: vi.fn() }) }));
 import { BackgroundMusic } from "@/components/background-music";
 
@@ -22,10 +22,24 @@ describe("background music", () => {
     expect(statSync(resolve(process.cwd(), "public/audio/halloween-theme.mp3")).size).toBe(636133);
   });
 
-  it("starts by default but stays silent once a visitor has muted it", () => {
-    expect(musicAutostarts(null)).toBe(true);
-    expect(musicAutostarts("on")).toBe(true);
-    expect(musicAutostarts("off")).toBe(false);
+  it("asks a first-time visitor and remembers the answer for the next visit", () => {
+    expect(musicPlan(null)).toBe("ask");
+    expect(musicPlan("on")).toBe("play");
+    expect(musicPlan("off")).toBe("silent");
+    const html = renderToStaticMarkup(<BackgroundMusic src="/audio/site-theme.mp3" />);
+    expect(html).toContain(translations.en.musicWelcomePlay);
+    expect(html).toContain(translations.en.musicWelcomeSkip);
+    expect(html).not.toMatch(/<dialog[^>]* open/);
+  });
+
+  it("dresses the welcome for the running event only", () => {
+    const render = (event: SiteEventId | null) => renderToStaticMarkup(<BackgroundMusic src="/audio/site-theme.mp3" event={event} />);
+    expect(render("christmas")).toContain("event-string");
+    expect(render("christmas")).toContain(translations.en.musicWelcomeChristmas);
+    expect(render("halloween")).toContain("event-dress-bat");
+    expect(render("halloween")).toContain(translations.en.musicWelcomeHalloween);
+    expect(render(null)).toContain(translations.en.musicWelcomeTitle);
+    expect(render(null)).not.toMatch(/event-string|event-dress-bat/);
   });
 
   it("keeps the visitor's volume and falls back to a quiet one", () => {
@@ -43,13 +57,13 @@ describe("background music", () => {
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain('type="range"');
     expect(translations.si.musicPlay).not.toBe(translations.en.musicPlay);
-    for (const key of ["musicPause", "musicShow", "musicHide", "musicVolume"] as const) {
+    for (const key of ["musicPause", "musicShow", "musicHide", "musicVolume", "musicWelcomeTitle", "musicWelcomeText", "musicWelcomePlay", "musicWelcomeSkip"] as const) {
       expect(translations.si[key]).not.toBe(translations.en[key]);
     }
   });
 
   it("stays off staff and sign-in pages", () => {
-    expect(read("components/site-frame.tsx")).toContain("!isFocusedAuthPage && !isDashboard && <BackgroundMusic src={musicTrack(activeEvent)} />");
+    expect(read("components/site-frame.tsx")).toContain("!isFocusedAuthPage && !isDashboard && <BackgroundMusic src={musicTrack(activeEvent)} event={activeEvent} />");
   });
 
   it("serves audio without running the session proxy", () => {

@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { BAT_PATH } from "@/components/event-dress";
 import type { SiteEventId } from "@/lib/site-events";
-
-const BAT_PATH = "M32 8 30 4 29 9C25 8 21 5 14 1 15 6 12 9 8 9 8 12 5 14 0 14 7 16 11 20 13 25 16 21 19 20 22 22 23 19 26 18 29 19 30 22 31 24 32 27 33 24 34 22 35 19 38 18 41 19 42 22 45 20 48 21 51 25 53 20 57 16 64 14 59 14 56 12 56 9 52 9 49 6 50 1 43 5 39 8 35 9L34 4Z";
 
 const SNOWFLAKES = Array.from({ length: 18 }, (_, flake) => flake);
 

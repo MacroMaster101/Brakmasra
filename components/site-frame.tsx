@@ -14,6 +14,7 @@ import { Footer, type FooterPaymentNote } from "@/components/footer";
 import { Header } from "@/components/header";
 import { LanguageProvider } from "@/components/language-provider";
 import { ScrollRestoration } from "@/components/scroll-restoration";
+import { Tooltips } from "@/components/tooltips";
 import type { Language } from "@/lib/i18n";
 import type { StoreCurrency } from "@/lib/currency";
 import type { MemberSummary } from "@/lib/member";
@@ -68,11 +69,12 @@ export function SiteFrame({
       >
         <CartProvider prices={catalogPrices}>
           <ScrollRestoration />
+          <Tooltips />
           {!isFocusedAuthPage && !isDashboard && (
             <Header commerceEnabled={!launchMode} member={member} shopMenu={shopMenu} eventBanner={SITE_EVENTS.find(({ id }) => id === activeEvent)?.bannerKey} decoration={activeEvent === "christmas" && <ChristmasLights />} />
           )}
           {activeEvent && !isFocusedAuthPage && !isDashboard && <EventDecorations event={activeEvent} />}
-          {!isFocusedAuthPage && !isDashboard && <BackgroundMusic src={musicTrack(activeEvent)} />}
+          {!isFocusedAuthPage && !isDashboard && <BackgroundMusic src={musicTrack(activeEvent)} event={activeEvent} />}
           <main
             id="content"
             className={isFocusedAuthPage ? "auth-main" : isDashboard ? "dashboard-main" : undefined}

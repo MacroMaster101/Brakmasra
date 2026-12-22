@@ -56,7 +56,6 @@ export function Header({
   const header = useRef<HTMLElement>(null);
   const navId = useId();
   const searchId = useId();
-  const lastScroll = useRef(0);
   const menuLeaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoverMenu = (href: string) => {
     if (menuLeaveTimer.current) clearTimeout(menuLeaveTimer.current);
@@ -89,17 +88,7 @@ export function Header({
     };
   }, []);
   useMotionValueEvent(scrollY, "change", (y) => {
-    const element = header.current;
-    if (!element) return;
-    element.dataset.scrolled = String(y > 36);
-    const difference = y - lastScroll.current;
-    if (y < 80 || open || dropdown || search.current?.open) {
-      element.dataset.hidden = "false";
-      lastScroll.current = y;
-    } else if (Math.abs(difference) > 12) {
-      element.dataset.hidden = String(difference > 0);
-      lastScroll.current = y;
-    }
+    if (header.current) header.current.dataset.scrolled = String(y > 36);
   });
   const isActive = (href: string) =>
     pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
@@ -120,8 +109,6 @@ export function Header({
   useEffect(() => {
     if (!header.current) return;
     header.current.dataset.scrolled = String(window.scrollY > 36);
-    header.current.dataset.hidden = "false";
-    lastScroll.current = window.scrollY;
   }, []);
   useEffect(() => {
     const onClick = (event: MouseEvent) => {

@@ -42,7 +42,7 @@
 .cart-empty p { margin: 0 0 24px; max-width: 35ch; font-size: 18px; line-height: 1.6; color: var(--text-secondary); }
 .cart-empty .button { gap: 16px; }
 .store-cart :is(a, button):focus-visible { outline: 2px solid var(--text); outline-offset: 4px; }
-.store-cart .loading-cart-line, .store-cart .loading-cart-summary { background: var(--surface); border-color: var(--border); box-shadow: none; }
+.store-cart .loading-cart-summary { background: var(--surface); border-color: var(--border); box-shadow: none; }
 .store-cart .loading-block { background: var(--surface-raised); }
 @media (max-width: 1199px) { .store-cart-layout { grid-template-columns: minmax(0, 1fr); } .cart-summary { position: static; width: min(100%, 480px); justify-self: end; } }
 @media (max-width: 767px) {

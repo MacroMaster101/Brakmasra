@@ -90,7 +90,7 @@ export function JournalArticle({ post }: { post: JournalPost }) {
   const copy = usePageCopy("journal", lang, journalCopy[lang]);
   const article = post.copy[lang];
   const { posts: journalPosts } = useContent();
-  const related = journalPosts.filter((item) => item.slug !== post.slug).slice(0, 2);
+  const related = journalPosts.filter((item) => item.slug !== post.slug).slice(0, 3);
   return (
     <div className="page-shell journal-article-page">
       <Link href="/blog" className="journal-back"><ArrowLeft aria-hidden="true" />{copy.back}</Link>

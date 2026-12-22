@@ -25,7 +25,10 @@ import "./storefront-sections.css";
 import "./storefront-not-found.css";
 import "./control-room-workspace.css";
 import "./storefront-events.css";
+import "./storefront-splash.css";
+import "./storefront-fit.css";
 import { SiteFrame } from "@/components/site-frame";
+import { SplashScreen } from "@/components/splash-screen";
 import { site } from "@/data/site";
 import { getSiteUrl } from "@/lib/auth";
 import { launchMode } from "@/lib/features";
@@ -37,6 +40,8 @@ import { getCatalog } from "@/lib/store";
 import { buildShopMenu } from "@/data/shop-menu";
 import { getCurrentMember, memberSummary } from "@/lib/member";
 import { defaultTitle, socialMetadata } from "@/lib/seo";
+import { splashScript } from "@/lib/splash";
+import { headerScrollScript } from "@/lib/scroll-position";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 
@@ -108,8 +113,10 @@ export default async function RootLayout({
             __html: `try{var root=document.documentElement,theme=localStorage.getItem('brakmasra_theme');root.dataset.theme=root.dataset.eventTheme==='dark'?'dark':theme==='light'||theme==='dark'?theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){}`,
           }}
         />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: splashScript + headerScrollScript }} />
       </head>
       <body>
+        <SplashScreen event={activeEvent} />
         <ContentProvider content={content}>
         <SiteFrame
           initialLang={lang}

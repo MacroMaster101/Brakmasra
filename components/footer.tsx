@@ -96,7 +96,7 @@ export function Footer({ paymentNote = "launch" }: { paymentNote?: FooterPayment
             </a>
             <div className="footer-social">
               {socials.map(({ href, label, title, Icon }) => (
-                <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={title}>
+                <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} data-tip={title}>
                   <Icon />
                 </a>
               ))}

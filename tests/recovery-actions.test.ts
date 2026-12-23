@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  getClaims: vi.fn(), verifyOtp: vi.fn(), updateUser: vi.fn(),
+  getClaims: vi.fn(), verifyOtp: vi.fn(), updateUser: vi.fn(), adminUpdate: vi.fn(),
   grant: vi.fn(), has: vi.fn(), clear: vi.fn(), rateLimit: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/supabase", () => ({ getSupabaseServerClient: () => null }));
+vi.mock("@/lib/supabase", () => ({ getSupabaseServerClient: () => ({ auth: { admin: { updateUserById: mocks.adminUpdate } } }) }));
 vi.mock("@/lib/features", () => ({ authEnabled: true, authDemoMode: false }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -36,7 +36,8 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.getClaims.mockResolvedValue({ data: { claims } });
   mocks.verifyOtp.mockResolvedValue({ error: null });
-  mocks.updateUser.mockResolvedValue({ error: null });
+  mocks.updateUser.mockResolvedValue({ data: { user: { id: "member-one", app_metadata: {} } }, error: null });
+  mocks.adminUpdate.mockResolvedValue({ error: null });
   mocks.grant.mockResolvedValue(true);
   mocks.has.mockResolvedValue(false);
   mocks.rateLimit.mockResolvedValue({ allowed: true });
@@ -53,6 +54,17 @@ describe("recovery action authorization", () => {
     expect(mocks.has).toHaveBeenCalledWith(claims);
     expect(mocks.updateUser).toHaveBeenCalledOnce();
     expect(mocks.clear).toHaveBeenCalledOnce();
+  });
+  it("records that the account has a password, and says so when that fails", async () => {
+    mocks.has.mockResolvedValue(true);
+    await expect(resetPasswordAction(idle, passwordForm())).rejects.toThrow("REDIRECT:");
+    expect(mocks.adminUpdate).toHaveBeenCalledWith("member-one", { app_metadata: { password_set: true } });
+
+    mocks.clear.mockClear();
+    mocks.adminUpdate.mockResolvedValue({ error: { message: "down" } });
+    expect((await resetPasswordAction(idle, passwordForm())).status).toBe("error");
+    // The proof stays, so the member can try again.
+    expect(mocks.clear).not.toHaveBeenCalled();
   });
   it("grants recovery only after verifying a recovery OTP and session", async () => {
     await expect(verifyResetCodeAction(idle, codeForm())).rejects.toThrow("REDIRECT:/reset-password");

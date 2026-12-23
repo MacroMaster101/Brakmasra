@@ -26,7 +26,7 @@ export function OrdersList({ orders }: { orders: MemberOrder[] | null }) {
 
   if (orders === null) {
     return (
-      <section className="account-orders account-orders-empty" role="alert">
+      <section className="account-section account-empty" role="alert">
         <PackageOpen aria-hidden="true" />
         <h2>{t.accountOrdersUnavailable}</h2>
         <p>{t.accountOrdersUnavailableDesc}</p>
@@ -39,7 +39,7 @@ export function OrdersList({ orders }: { orders: MemberOrder[] | null }) {
 
   if (orders.length === 0) {
     return (
-      <section className="account-orders account-orders-empty">
+      <section className="account-section account-empty">
         <PackageOpen aria-hidden="true" />
         <h2>{t.accountNoOrders}</h2>
         <p>{t.accountNoOrdersDesc}</p>
@@ -49,31 +49,16 @@ export function OrdersList({ orders }: { orders: MemberOrder[] | null }) {
   }
 
   return (
-    <section className="panel account-panel" aria-labelledby="account-orders-title">
-      <header className="account-panel-heading">
-        <h2 id="account-orders-title">{t.accountOrdersTitle}</h2>
-        <p>{t.accountOrdersDesc}</p>
-      </header>
-
+    <section className="account-section" aria-label={t.accountOrdersTitle}>
       <ol className="account-order-list">
         {orders.map((order) => (
           <li key={order.publicId} className="account-order">
-            <div className="account-order-id">
-              <span>{t.accountOrderNumber}</span>
-              <strong>{order.publicId}</strong>
-            </div>
             <div>
-              <span>{t.accountOrderPlaced}</span>
+              <strong><span className="sr-only">{t.accountOrderNumber} </span>{order.publicId}</strong>
               <time dateTime={order.createdAt}>{formatDate(order.createdAt, lang)}</time>
             </div>
-            <div>
-              <span>{t.accountOrderStatus}</span>
-              <em className={`account-order-status is-${order.status}`}>{t[statusLabels[order.status]]}</em>
-            </div>
-            <div className="account-order-total">
-              <span>{t.accountOrderTotal}</span>
-              <strong>{formatMoney(order.totalMinor, order.currency)}</strong>
-            </div>
+            <em className={`account-order-status is-${order.status}`}>{t[statusLabels[order.status]]}</em>
+            <strong className="account-order-total"><span className="sr-only">{t.accountOrderTotal} </span>{formatMoney(order.totalMinor, order.currency)}</strong>
           </li>
         ))}
       </ol>

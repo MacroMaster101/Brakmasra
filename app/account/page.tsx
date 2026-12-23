@@ -39,7 +39,6 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
         source={member.avatarSource}
       />
       <ProfileForm
-        email={member.email}
         name={member.name}
         phoneCountry={member.phoneCountry ?? "LK"}
         phoneNumber={nationalNumber(member.phone, member.phoneCountry)}

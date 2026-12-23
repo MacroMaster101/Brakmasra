@@ -559,7 +559,7 @@ textarea {
   color: #fff;
 }
 .crs-photo-caption,
-.cr-filter a,
+.cr-filter :is(a, button),
 .cr-nav a,
 .cr-nav-account,
 .cr-inline-form label > span,

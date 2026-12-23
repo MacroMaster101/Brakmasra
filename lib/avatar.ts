@@ -11,6 +11,38 @@ export const AVATAR_UPLOAD_MAX_BYTES = 900 * 1024;
 export const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 export type AvatarType = (typeof AVATAR_TYPES)[number];
 
+/** The site's own drawings in public/images/avatars, for anyone without a photo. */
+export const DRAWN_AVATARS = Array.from({ length: 36 }, (_, index) => index + 1);
+export function drawnAvatar(id: number) {
+  return `/images/avatars/${id}.webp`;
+}
+
+/** Any item but the one already shown. */
+export function randomOther<T>(items: readonly T[], shown: T | null): T {
+  const others = items.filter((item) => item !== shown);
+  return others[Math.floor(Math.random() * others.length)] ?? items[0];
+}
+
+/** The same drawing for the same text, moving on to the next one that is not already `used`. */
+export function drawnAvatarFor(seed: string, used: ReadonlySet<string | null> = new Set()) {
+  let sum = 0;
+  for (const letter of seed) sum = (sum * 31 + letter.codePointAt(0)!) >>> 0;
+  const start = sum % DRAWN_AVATARS.length;
+  const order = [...DRAWN_AVATARS.slice(start), ...DRAWN_AVATARS.slice(0, start)];
+  return order.find((id) => !used.has(drawnAvatar(id))) ?? order[0];
+}
+
+/** Gives everyone without a photo a drawing nobody else in the list, or in `others`, has. */
+export function withDrawings<T extends { id: string; photo: string | null }>(list: T[], others: (string | null)[] = []): T[] {
+  const used = new Set([...others, ...list.map((item) => item.photo)]);
+  return list.map((item) => {
+    if (item.photo) return item;
+    const photo = drawnAvatar(drawnAvatarFor(item.id, used));
+    used.add(photo);
+    return { ...item, photo };
+  });
+}
+
 /** Where Google serves account photos from. */
 export const GOOGLE_PHOTO_HOST_SUFFIX = ".googleusercontent.com";
 

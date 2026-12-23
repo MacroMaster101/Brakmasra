@@ -8,8 +8,10 @@ import {
   jsonb,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -154,6 +156,19 @@ export const contactMessages = pgTable("contact_messages", {
   status: text("status").$type<"new" | "read" | "resolved" | "spam">().notNull().default("new"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** A null product_id is a review of the shop itself. user_id points at Supabase's auth.users, which this file does not describe. */
+export const reviews = pgTable("reviews", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  productId: uuid("product_id").references(() => products.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull(),
+  authorName: text("author_name").notNull(),
+  avatarUrl: text("avatar_url"),
+  rating: smallint("rating").notNull(),
+  body: text("body").notNull(),
+  status: text("status").$type<"pending" | "approved" | "rejected">().notNull().default("pending"),
+  ...timestamps(),
+}, (table) => [unique().on(table.productId, table.userId).nullsNotDistinct()]);
 
 export const siteSettings = pgTable("site_settings", {
   key: text("key").primaryKey(),

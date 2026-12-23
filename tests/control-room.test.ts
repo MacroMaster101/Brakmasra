@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   canChangeRole,
+  canDeleteAccount,
   changeRoleSchema,
   controlRoomSections,
   findMemberSchema,
@@ -19,8 +20,8 @@ const person = (n: number, role: MemberRole | null) => ({ id: id(n), role });
 
 describe("Control Room sections", () => {
   it("shows each role only the sections it may use", () => {
-    const shop = ["products", "collections", "discounts", "orders", "messages"];
-    expect(controlRoomSections("web_dev")).toEqual(["overview", ...shop, "subscribers", "team", "events", "content", "site"]);
+    const shop = ["products", "collections", "discounts", "orders", "reviews", "messages"];
+    expect(controlRoomSections("web_dev")).toEqual(["overview", ...shop, "subscribers", "team", "accounts", "events", "content", "site"]);
     expect(controlRoomSections("owner")).toEqual(["overview", ...shop, "subscribers", "team", "events", "content"]);
     expect(controlRoomSections("staff")).toEqual(["overview", ...shop]);
   });
@@ -121,6 +122,30 @@ describe("Control Room server code", () => {
     expect(source).toContain("canChangeRole(viewer, target, requested)");
   });
 
+  it("lets only Web Dev delete accounts, never their own or a staff member's", () => {
+    const actions = read("app/admin/account-actions.ts").split("export async function ").slice(1);
+    expect(actions).toHaveLength(1);
+    expect(actions[0]).toMatch(/^[^{]+\{\s+const viewer = await viewerWith\("manage_accounts"\);\s+if \(!viewer\) return notAvailable;/);
+
+    const dev = person(1, "web_dev");
+    expect(canDeleteAccount(dev, person(9, null))).toBe(true);
+    expect(canDeleteAccount(dev, person(9, "supporter"))).toBe(true);
+    expect(canDeleteAccount(dev, dev)).toBe(false);
+    for (const role of ["web_dev", "owner", "staff"] as const) {
+      expect(canDeleteAccount(dev, person(9, role))).toBe(false);
+    }
+    for (const role of ["owner", "staff", "supporter", null] as const) {
+      expect(canDeleteAccount(person(2, role), person(9, null))).toBe(false);
+    }
+  });
+
+  it("checks the viewer's role first in every review action", () => {
+    const actions = read("app/admin/review-actions.ts").split("export async function ").slice(1);
+    expect(actions).toHaveLength(2);
+    expect(actions[0]).toMatch(/^[^{]+\{\s+const viewer = await viewerWith\("moderate_reviews"\);\s+if \(!viewer\) return notAvailable;/);
+    expect(actions[1]).toMatch(/^[^{]+\{\s+const viewer = await viewerWith\("manage_reviews"\);\s+if \(!viewer\) return notAvailable;/);
+  });
+
   it("checks the manage permission first in every store action", () => {
     const actions = read("app/admin/store-actions.ts").split("export async function ").slice(1);
     expect(actions.length).toBeGreaterThanOrEqual(12);
@@ -135,6 +160,7 @@ describe("Control Room server code", () => {
       ["app/admin/layout.tsx", "control_room"],
       ["app/admin/page.tsx", "control_room"],
       ["app/admin/messages/page.tsx", "view_messages"],
+      ["app/admin/reviews/page.tsx", "moderate_reviews"],
       ["app/admin/orders/page.tsx", "view_orders"],
       ["app/admin/subscribers/page.tsx", "view_newsletter"],
       ["app/admin/team/page.tsx", "manage_team"],
@@ -148,6 +174,7 @@ describe("Control Room server code", () => {
       ["app/admin/discounts/new/page.tsx", "manage_catalog"],
       ["app/admin/discounts/[id]/page.tsx", "view_catalog"],
       ["app/admin/orders/[publicId]/page.tsx", "view_orders"],
+      ["app/admin/accounts/page.tsx", "manage_accounts"],
       ["app/admin/site/page.tsx", "manage_site"],
       ["app/admin/content/page.tsx", "manage_content"],
       ["app/admin/events/page.tsx", "manage_content"],

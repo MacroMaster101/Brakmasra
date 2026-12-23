@@ -36,6 +36,8 @@ describe("member roles", () => {
   it("gives Web Dev full access and narrows it by role", () => {
     expect(can("web_dev", "manage_site")).toBe(true);
     expect(can("owner", "manage_site")).toBe(false);
+    expect(can("web_dev", "manage_accounts")).toBe(true);
+    expect(can("owner", "manage_accounts")).toBe(false);
     expect(can("owner", "manage_content")).toBe(true);
     expect(can("staff", "manage_content")).toBe(false);
     expect(can("supporter", "manage_content")).toBe(false);
@@ -47,10 +49,10 @@ describe("member roles", () => {
   });
 
   it("lets staff view the shop while only Owner and Web Dev change it", () => {
-    for (const permission of ["view_catalog", "view_orders"] as const) {
+    for (const permission of ["view_catalog", "view_orders", "moderate_reviews"] as const) {
       expect(can("staff", permission)).toBe(true);
     }
-    for (const permission of ["manage_catalog", "manage_orders", "manage_messages", "manage_newsletter"] as const) {
+    for (const permission of ["manage_catalog", "manage_orders", "manage_messages", "manage_reviews", "manage_newsletter"] as const) {
       expect(can("staff", permission)).toBe(false);
       expect(can("owner", permission)).toBe(true);
       expect(can("web_dev", permission)).toBe(true);

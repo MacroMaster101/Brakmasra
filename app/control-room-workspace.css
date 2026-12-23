@@ -41,7 +41,7 @@ html[data-theme="dark"] .dashboard-main { color-scheme: dark; }
 .dashboard-main .crs-photo-cover { color: var(--background); background: var(--text); }
 .dashboard-main .crs-out { color: var(--accent-bright); }
 .dashboard-main .cr-table :is(.crs-product-link, .crs-row-link) { color: var(--text); }
-.dashboard-main :is(.cr-inline-form label > span, .cr-find-form label > span, .cr-filter a, .crs-facts dt) { font: 500 14px/1.4 var(--body); letter-spacing: 0; text-transform: none; }
+.dashboard-main :is(.cr-inline-form label > span, .cr-find-form label > span, .cr-filter :is(a, button), .crs-facts dt) { font: 500 14px/1.4 var(--body); letter-spacing: 0; text-transform: none; }
 .dashboard-main .crs-danger-button { color: var(--accent-bright); font: 600 14px/1.3 var(--body); letter-spacing: 0; text-transform: none; min-height: 44px; }
 .dashboard-main .crs-danger-button:hover:not(:disabled) { color: var(--accent-bright); }
 .dashboard-main .crs-back { font: 500 15px/1.4 var(--body); letter-spacing: 0; text-transform: none; }
@@ -609,3 +609,18 @@ html[data-theme="dark"] .dashboard-main { color-scheme: dark; }
 @media (max-width: 560px) { .cr-event-card { flex-direction: column; align-items: flex-start; } }
 @media (prefers-reduced-motion: reduce) { .cr-event-switch, .cr-event-switch span { transition: none; } }
 .dashboard-main .crs-photo-error { margin: 0; color: var(--accent-bright); font-size: .88rem; }
+.dashboard-main .cr-nav a .cr-nav-count { min-width: 24px; margin-left: auto; padding: 2px 7px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 13px; font-weight: 600; line-height: 20px; text-align: center; }
+.dashboard-main .cr-message-meta .star-rating svg { width: 16px; height: 16px; }
+.dashboard-main .cr-message-head > .review-avatar { width: 44px; height: 44px; }
+.dashboard-main .cr-message-head > .review-avatar + .cr-message-from { flex: 1 1 auto; min-width: 0; }
+
+/* Accounts */
+.dashboard-main .cms-confirm { text-align: start; }
+.dashboard-main .cr-account { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.dashboard-main .cr-account > .review-avatar { width: 40px; height: 40px; }
+.dashboard-main .cr-account > div { min-width: 0; }
+.dashboard-main .cr-account-email { display: block; color: var(--text-secondary); font-size: 14px; overflow-wrap: anywhere; }
+.dashboard-main .cr-account-note { display: block; color: var(--text-secondary); font-size: 14px; }
+.dashboard-main .cr-filter button { background: none; cursor: pointer; }
+.dashboard-main .cr-filter button[aria-pressed="true"] { background: var(--text); }
+.dashboard-main .cr-accounts-more { justify-self: center; }

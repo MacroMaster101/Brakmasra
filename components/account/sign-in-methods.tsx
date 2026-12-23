@@ -1,7 +1,6 @@
 "use client";
 
-import { KeyRound, Mail } from "lucide-react";
-
+import { SettingRow } from "@/components/account/setting-row";
 import { useLanguage } from "@/components/language-provider";
 
 function GoogleMark() {
@@ -15,48 +14,7 @@ function GoogleMark() {
   );
 }
 
-export function SignInMethods({ hasPassword, providers }: { hasPassword: boolean; providers: string[] }) {
+export function GoogleSignIn({ connected }: { connected: boolean }) {
   const { t } = useLanguage();
-  const methods = [
-    { key: "password", icon: <KeyRound aria-hidden="true" />, label: t.accountMethodPassword, on: hasPassword, off: t.accountMethodNotSetUp },
-    { key: "google", icon: <GoogleMark />, label: t.accountMethodGoogle, on: providers.includes("google"), off: t.accountMethodNotConnected },
-  ];
-
-  return (
-    <section className="panel account-panel" aria-labelledby="account-methods-title">
-      <header className="account-panel-heading">
-        <h2 id="account-methods-title">{t.accountMethodsTitle}</h2>
-        <p>{t.accountMethodsDesc}</p>
-      </header>
-      <ul className="account-methods">
-        {methods.map((method) => (
-          <li key={method.key}>
-            <span className="account-method-icon">{method.icon}</span>
-            <span className="account-method-label">{method.label}</span>
-            <span className={`account-method-state${method.on ? " is-on" : ""}`}>
-              {method.on ? t.accountMethodConnected : method.off}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-export function DeleteAccountNote({ supportEmail }: { supportEmail: string }) {
-  const { t } = useLanguage();
-  const [before, after] = t.accountDeleteDesc(supportEmail).split(supportEmail);
-
-  return (
-    <section className="panel account-panel account-danger" aria-labelledby="account-delete-title">
-      <header className="account-panel-heading">
-        <h2 id="account-delete-title">{t.accountDeleteTitle}</h2>
-        <p>
-          {before}
-          <a className="account-inline-link" href={`mailto:${supportEmail}`}><Mail aria-hidden="true" />{supportEmail}</a>
-          {after}
-        </p>
-      </header>
-    </section>
-  );
+  return <SettingRow icon={<GoogleMark />} title={t.accountGoogleTitle} value={connected ? t.accountMethodConnected : t.accountMethodNotConnected} />;
 }

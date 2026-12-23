@@ -3,9 +3,10 @@
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { createClient, isAuthWeakPasswordError, type User } from "@supabase/supabase-js";
+import { isAuthWeakPasswordError, type User } from "@supabase/supabase-js";
 
-import { getAuthCallbackUrl, getAuthEnvironment } from "@/lib/auth";
+import { verifyCurrentPassword } from "@/lib/account-password";
+import { getAuthCallbackUrl } from "@/lib/auth";
 import {
   changeEmailSchema,
   firstIssue,
@@ -134,27 +135,6 @@ export async function changeEmailAction(
 
   revalidatePath("/", "layout");
   return { status: "success", message: "Check both your current and new inbox to confirm the change." };
-}
-
-/** Checks the current password on a throwaway client so the member's cookie session is untouched. */
-async function verifyCurrentPassword(email: string, password: string): Promise<"ok" | "wrong" | "outage"> {
-  const { publishableKey, url } = getAuthEnvironment();
-  const verifier = createClient(url, publishableKey, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
-
-  const { data, error } = await verifier.auth.signInWithPassword({ email, password });
-  if (error) return isServiceOutage(error) ? "outage" : "wrong";
-
-  if (data.session) {
-    try {
-      // Revokes only the session this check created.
-      await verifier.auth.signOut({ scope: "local" });
-    } catch {
-      // The throwaway session expires on its own; the check itself succeeded.
-    }
-  }
-  return "ok";
 }
 
 export async function updatePasswordAction(

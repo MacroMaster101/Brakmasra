@@ -1,4 +1,5 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { createContext, useContext } from "react";
 import { journalPosts } from "@/data/journal";
 import type { PublicContent } from "@/lib/content";
@@ -9,6 +10,11 @@ const ContentContext = createContext<PublicContent>({ pages: {}, posts: journalP
 const PathContext = createContext("");
 export function ContentScope({ pathname, children }: { pathname: string; children: React.ReactNode }) {
   return <PathContext.Provider value={pathname}>{children}</PathContext.Provider>;
+}
+/** The page on screen, which stays the same while the account pop-up changes the address. */
+export function usePagePath() {
+  const address = usePathname();
+  return useContext(PathContext) || address;
 }
 export function ContentProvider({ content, children }: { content: PublicContent; children: React.ReactNode }) {
   return <ContentContext.Provider value={content}>{children}</ContentContext.Provider>;

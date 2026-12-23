@@ -16,6 +16,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { clientAddress, clientLimit } from "@/lib/request";
 import { RESET_CODE_LENGTH } from "@/lib/reset-code";
 import { clearPasswordRecovery, grantPasswordRecovery, hasPasswordRecovery } from "@/lib/recovery-session";
+import { getSupabaseServerClient } from "@/lib/supabase";
 import { createAuthClient } from "@/lib/supabase-auth";
 
 export type AuthActionState = {
@@ -441,12 +442,22 @@ export async function resetPasswordAction(
       return { status: "error", message: "Request a new reset code and try again." };
     }
 
-    const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+    const { data: updated, error } = await supabase.auth.updateUser({ password: parsed.data.password });
     if (isAuthWeakPasswordError(error)) return { status: "error", message: "Use upper and lowercase letters, a number, and a symbol." };
     if (error?.code === "same_password") {
       return { status: "error", message: "Choose a password you haven't used for this account." };
     }
-    if (error) return { status: "error", message: "Your password could not be updated. Request a new reset code and try again." };
+    if (error || !updated.user) return { status: "error", message: "Your password could not be updated. Request a new reset code and try again." };
+
+    // An account made with Google has a password from now on. Recorded where only the
+    // server can write, so changing it or deleting the account asks for it.
+    const { app_metadata: metadata, id } = updated.user;
+    if (metadata.password_set !== true) {
+      const admin = getSupabaseServerClient();
+      if (!admin || !await succeeded(() => admin.auth.admin.updateUserById(id, { app_metadata: { password_set: true } }))) {
+        return { status: "error", message: "Your password was set, but your account could not be updated. Please try again." };
+      }
+    }
     await clearPasswordRecovery();
   } catch {
     return { status: "error", message: "Your password could not be updated. Please try again." };

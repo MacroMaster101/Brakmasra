@@ -11,7 +11,7 @@ import { Translated } from "@/components/translated";
 import { safeRedirectPath } from "@/lib/auth";
 import { authDemoMode, authEnabled } from "@/lib/features";
 import type { TextKey } from "@/lib/i18n";
-import { createAuthClient } from "@/lib/supabase-auth";
+import { getCurrentMember } from "@/lib/member";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: false } };
 
@@ -26,12 +26,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const next = safeRedirectPath(typeof params.next === "string" ? params.next : null);
   if (authDemoMode) redirect(next);
 
-  const supabase = await createAuthClient();
-  const { data } = await supabase.auth.getClaims();
-  if (data?.claims) redirect(next);
+  // Asks Supabase: a cookie from a deleted or signed-out account would send people back and forth.
+  if (await getCurrentMember()) redirect(next);
 
   const notice = typeof params.notice === "string" ? params.notice : "";
   const signedOut = params.signedOut === "1";
+  const accountDeleted = params.accountDeleted === "1";
   const noticeKeys: Record<string, TextKey | undefined> = {
     "confirmation-failed": "noticeConfirmationFailed",
     "google-rate-limited": "noticeGoogleLoginRateLimited",
@@ -39,12 +39,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   };
   const noticeKey = signedOut
     ? "loginSignedOut"
+    : accountDeleted ? "loginAccountDeleted"
     : Object.hasOwn(noticeKeys, notice) ? noticeKeys[notice] : undefined;
 
   return (
     <AuthShell titleKey="loginTitle" descriptionKey="loginDesc">
       {noticeKey && (
-        <p className={`auth-page-notice${signedOut ? " is-success" : ""}`} role="status">
+        <p className={`auth-page-notice${signedOut || accountDeleted ? " is-success" : ""}`} role="status">
           <Translated k={noticeKey} />
         </p>
       )}

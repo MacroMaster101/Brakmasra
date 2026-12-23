@@ -9,7 +9,7 @@ import { GoogleAuthButton } from "@/components/google-auth-button";
 import { SignupFlow } from "@/components/signup-flow";
 import { Translated } from "@/components/translated";
 import { authDemoMode, authEnabled } from "@/lib/features";
-import { createAuthClient } from "@/lib/supabase-auth";
+import { getCurrentMember } from "@/lib/member";
 
 export const metadata: Metadata = {
   title: "Create account",
@@ -25,9 +25,8 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
   if (authDemoMode) redirect("/account?demo=1");
 
   const params = await searchParams;
-  const supabase = await createAuthClient();
-  const { data } = await supabase.auth.getClaims();
-  if (data?.claims) redirect("/");
+  // Asks Supabase: a cookie from a deleted or signed-out account would send people back and forth.
+  if (await getCurrentMember()) redirect("/");
 
   const notice = typeof params.notice === "string" ? params.notice : "";
   const noticeKey =

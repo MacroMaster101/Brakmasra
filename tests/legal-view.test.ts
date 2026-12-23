@@ -19,6 +19,6 @@ describe("legal rich text", () => {
     expect(hrefs).toContain("/terms");
     expect(hrefs).toContain("mailto:hello@example.com");
     expect(hrefs.some(href => href.includes("evil.example"))).toBe(false);
-    expect(hrefs.some(href => href.startsWith("javascript:"))).toBe(false);
+    expect(hrefs.every(href => /^(\/|#|mailto:)/.test(href))).toBe(true);
   });
 });

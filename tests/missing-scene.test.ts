@@ -30,7 +30,7 @@ describe("404 and error scenes", () => {
   it("gives staff a way back to the dashboard from a missing Control Room page", () => {
     route.pathname = "/admin/products/unknown";
     const html = renderToStaticMarkup(createElement(NotFoundScene, { staff: true }));
-    expect(html).toContain(t.notFoundAdminTitle.replace("'", "&#x27;"));
+    expect(html).toContain(t.notFoundAdminTitle.replaceAll("'", "&#x27;"));
     expect(html).toContain('href="/admin"');
   });
 

@@ -46,6 +46,21 @@ export type SubscriberCounts = Record<SubscriberStatus, number>;
 export type TeamMember = { id: string; name: string; email: string; role: MemberRole };
 export type AccountSummary = { id: string; name: string; email: string; role: MemberRole | null };
 
+export type SiteAccount = AccountSummary & {
+  photo: string | null;
+  google: boolean;
+  password: boolean;
+  /** False until the person opens the link in the sign-up email. */
+  confirmed: boolean;
+  /** When they last signed in, not when they last visited. */
+  lastSignIn: string | null;
+  /** Signed in during the last 30 days. */
+  recent: boolean;
+  createdAt: string | null;
+};
+/** `recent` and `joined` count the last 30 days. */
+export type AccountList = { accounts: SiteAccount[]; recent: number; joined: number; truncated: boolean };
+
 export type AuditEntry = {
   id: number;
   action: string;
@@ -307,6 +322,38 @@ export async function listTeam(): Promise<{ members: TeamMember[]; truncated: bo
   const rank: Record<MemberRole, number> = { web_dev: 0, owner: 1, staff: 2, supporter: 3 };
   members.sort((a, b) => rank[a.role] - rank[b.role] || a.name.localeCompare(b.name));
   return { members, truncated: result.truncated };
+}
+
+/** Everyone with an account, the latest sign-in first. */
+export async function listAccounts(now = Date.now()): Promise<AccountList | null> {
+  const since = now - 30 * 24 * 60 * 60_000;
+  const isRecent = (value: string | null) => value !== null && Date.parse(value) >= since;
+  const accounts: SiteAccount[] = [];
+  const result = await scanUsers((user) => {
+    const member = memberFromUser(user);
+    // The list leaves out identities, so the sign-in methods come from app_metadata.
+    const providers: unknown[] = Array.isArray(user.app_metadata?.providers) ? user.app_metadata.providers : [];
+    const lastSignIn = user.last_sign_in_at ?? null;
+    accounts.push({
+      id: member.id, name: member.name, email: member.email, role: member.role,
+      photo: member.avatarUrl,
+      google: providers.includes("google"),
+      password: providers.includes("email") || member.hasPassword,
+      confirmed: Boolean(user.email_confirmed_at),
+      lastSignIn,
+      recent: isRecent(lastSignIn),
+      createdAt: member.createdAt,
+    });
+  });
+  if (!result.ok) return null;
+
+  accounts.sort((a, b) => (b.lastSignIn ?? "").localeCompare(a.lastSignIn ?? "") || (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+  return {
+    accounts,
+    recent: accounts.filter((account) => account.recent).length,
+    joined: accounts.filter((account) => isRecent(account.createdAt)).length,
+    truncated: result.truncated,
+  };
 }
 
 /** The account with exactly this email, `null` if there is none, or "error". */

@@ -15,7 +15,7 @@
 .dashboard-main .cr-stat strong { font-family: var(--body); font-weight: 600; }
 .dashboard-main .cr-table .crs-edit-product { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--border-light); border-radius: 999px; color: var(--text); background: var(--background); font: 600 14px/1.4 var(--body); text-decoration: none; }
 .dashboard-main .cr-table .crs-edit-product:hover { background: var(--surface-raised); border-color: var(--text-secondary); }
-.dashboard-main .cr-status:is(.is-new, .is-pending, .is-no) { color: var(--accent); background: var(--surface-raised); }
+.dashboard-main .cr-status:is(.is-new, .is-pending, .is-no) { color: var(--accent-bright); background: var(--surface-raised); }
 html[data-theme="light"] .dashboard-main .cr-status:is(.is-active, .is-paid, .is-fulfilled, .is-yes, .is-resolved) { color: #17673d; }
 .dashboard-topbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
 .dashboard-topbar > a { margin-right: auto; font-size: 23px; font-weight: 700; letter-spacing: -.04em; }

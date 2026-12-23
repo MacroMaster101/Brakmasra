@@ -1,9 +1,11 @@
 "use client";
 
+import { Mail } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { changeEmailAction } from "@/app/account/actions";
 import { FormStatus } from "@/components/account/form-status";
+import { SettingRow } from "@/components/account/setting-row";
 import { useAccountForm } from "@/components/account/use-account-form";
 import { useLanguage } from "@/components/language-provider";
 
@@ -17,17 +19,9 @@ export function EmailSettings({ email }: { email: string }) {
   }, [state]);
 
   return (
-    <section className="panel account-panel" aria-labelledby="account-email-title">
-      <header className="account-panel-heading">
-        <h2 id="account-email-title">{t.accountEmailTitle}</h2>
-        <p>{t.accountEmailDesc}</p>
-      </header>
-
+    <SettingRow icon={<Mail aria-hidden="true" />} title={t.accountEmailTitle} value={email}>
+      <p>{t.accountEmailDesc}</p>
       <form ref={formRef} className="account-form" action={formAction} onSubmit={onSubmit}>
-        <div className="auth-field account-readonly">
-          <span>{t.accountCurrentEmail}</span>
-          <div className="account-readonly-value"><strong>{email}</strong></div>
-        </div>
         <label className="auth-field">
           <span>{t.accountNewEmail}</span>
           <input
@@ -47,6 +41,6 @@ export function EmailSettings({ email }: { email: string }) {
           <FormStatus state={state} />
         </div>
       </form>
-    </section>
+    </SettingRow>
   );
 }

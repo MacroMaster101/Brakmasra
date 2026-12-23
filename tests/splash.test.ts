@@ -4,14 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { scrollStorageKey } from "@/lib/scroll-position";
 import { SPLASH_KEY, splashScript } from "@/lib/splash";
 
-function open(pathname: string, { seen = false, reduced = false, blocked = false, type = "navigate", scrolled = 0 } = {}) {
+function open(pathname: string, { seen = false, reduced = false, blocked = false, type = "navigate", scrolled = 0, hash = "" } = {}) {
   const dataset: Record<string, string> = {};
   const on: Record<string, () => void> = {};
   const listen = (name: string, run: () => void) => { on[name] = run; };
   const store = new Map(seen ? [[SPLASH_KEY, "1"]] : []);
   if (scrolled) store.set(scrollStorageKey(pathname), String(scrolled));
   runInNewContext(splashScript, {
-    Date, Math, setTimeout, location: { pathname, search: "" }, performance: { getEntriesByType: () => [{ type }] }, addEventListener: listen,
+    Date, Math, setTimeout, location: { pathname, search: "", hash }, performance: { getEntriesByType: () => [{ type }] }, addEventListener: listen,
     document: { documentElement: { dataset }, addEventListener: listen },
     matchMedia: () => ({ matches: reduced }),
     sessionStorage: {
@@ -38,6 +38,10 @@ describe("opening splash", () => {
   });
   it.each(["pointerdown", "keydown"])("can be skipped with %s", (name) => {
     const { dataset, on } = open("/"); on[name](); expect(dataset.splash).toBe("out");
+  });
+  it("stays away from links to a section, such as the way back from signing in to review", () => {
+    expect(open("/", { hash: "#reviews" }).dataset.splash).toBeUndefined();
+    expect(open("/", { hash: "" }).dataset.splash).toBe("in");
   });
   it("plays on every refresh at the top of the home page", () => {
     expect(open("/", { seen: true, type: "reload" }).dataset.splash).toBe("in");

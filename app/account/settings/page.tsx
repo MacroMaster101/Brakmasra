@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { getAccountMember } from "@/app/account/current-member";
+import { DeleteAccount } from "@/components/account/delete-account";
 import { EmailSettings } from "@/components/account/email-settings";
 import { PasswordSettings } from "@/components/account/password-settings";
-import { DeleteAccountNote, SignInMethods } from "@/components/account/sign-in-methods";
-import { site } from "@/data/site";
+import { GoogleSignIn } from "@/components/account/sign-in-methods";
 import { authEnabled } from "@/lib/features";
+import { isStaff } from "@/lib/roles";
 
 export const metadata: Metadata = { title: "Account settings" };
 
@@ -17,11 +18,11 @@ export default async function SettingsPage() {
   if (!member) redirect("/login?next=/account/settings");
 
   return (
-    <div className="account-settings">
+    <div className="account-section account-settings">
       <EmailSettings email={member.email} />
       <PasswordSettings email={member.email} hasPassword={member.hasPassword} />
-      <SignInMethods hasPassword={member.hasPassword} providers={member.providers} />
-      <DeleteAccountNote supportEmail={site.supportEmail} />
+      <GoogleSignIn connected={member.providers.includes("google")} />
+      <DeleteAccount email={member.email} hasPassword={member.hasPassword} hasRole={isStaff(member.role)} />
     </div>
   );
 }

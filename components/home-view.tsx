@@ -9,7 +9,7 @@ import {
   BadgeCheck,
   Truck,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ProductCard } from "@/components/product-card";
 import { NewsletterForm } from "@/components/newsletter-form";
 import { Reveal } from "@/components/reveal";
@@ -42,10 +42,12 @@ export function HomeView({
   products,
   commerceEnabled,
   activeEvent = null,
+  reviews = null,
 }: {
   products: Product[];
   commerceEnabled: boolean;
   activeEvent?: SiteEventId | null;
+  reviews?: ReactNode;
 }) {
   const { t } = useLanguage();
   const [filter, setFilter] = useState("all");
@@ -257,6 +259,7 @@ export function HomeView({
         {shirtRow(false)}
         {shirtRow(true)}
       </div>
+      {reviews}
       <section className="newsletter-section" id="drop-alerts">
         <div className="page-shell newsletter-grid">
           <Reveal>

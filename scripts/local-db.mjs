@@ -15,6 +15,7 @@ import { exposedPorts, startLoopbackDocker } from "./docker-loopback.mjs";
 
 // Sign-ins that exist only in the local database.
 const TEST_USERS = [
+  { email: "webdev@example.com", role: "web_dev", name: "Test Web Dev" },
   { email: "owner@example.com", role: "owner", name: "Test Owner" },
   { email: "staff@example.com", role: "staff", name: "Test Staff" },
   { email: "member@example.com", role: null, name: "Test Member" },

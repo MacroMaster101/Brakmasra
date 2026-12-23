@@ -3,7 +3,7 @@
 import Image from "@/components/store-image";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Headphones, MessageCircle, Package, Ruler, Share2, ShoppingBag, X, ZoomIn } from "lucide-react";
-import { useEffect, useId, useRef, useState, type MouseEvent, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 
 import { AddToCart } from "@/components/add-to-cart";
 import { ProductComingSoon } from "@/components/coming-soon";
@@ -13,10 +13,11 @@ import { useCurrency } from "@/components/currency-provider";
 import { productCopy } from "@/lib/catalog";
 import { isRemoteImage } from "@/lib/store-mapping";
 import { ProductCard } from "@/components/product-card";
+import { StarRating } from "@/components/star-rating";
 import { CurrencyConversionNote } from "@/components/currency-switcher";
 import { lockPageScroll } from "@/lib/page-scroll-lock";
 
-export function ProductDetails({ product, commerceEnabled, chatOrders = false, related = [] }: { product: Product; commerceEnabled: boolean; chatOrders?: boolean; related?: Product[] }) {
+export function ProductDetails({ product, commerceEnabled, chatOrders = false, related = [], rating = null, reviews = null }: { product: Product; commerceEnabled: boolean; chatOrders?: boolean; related?: Product[]; rating?: { average: number; count: number } | null; reviews?: ReactNode }) {
   const { t, lang } = useLanguage();
   const { formatPrice } = useCurrency();
   const [activeImage, setActiveImage] = useState(0);
@@ -68,6 +69,7 @@ export function ProductDetails({ product, commerceEnabled, chatOrders = false, r
       <div className="pdp-copy">
         {category && <span className="pdp-category">{category}</span>}
         <h1 id={`${id}-title`}>{product.name}</h1>
+        {rating && <a className="pdp-rating" href="#reviews"><StarRating rating={rating.average} label={t.reviewStars(rating.average)} /><span>{t.reviewCount(rating.count)}</span></a>}
         <p className="pdp-price">{commerceEnabled ? formatPrice(product.price, product.currency, product.prices) : t.shopPriceAnnounced}{commerceEnabled && product.compareAtPrice && <del>{formatPrice(product.compareAtPrice, product.currency, product.compareAtPrices)}</del>}</p>
         <CurrencyConversionNote />
         <p className="pdp-intro">{copy.description}</p>
@@ -88,6 +90,7 @@ export function ProductDetails({ product, commerceEnabled, chatOrders = false, r
       <div id={`${id}-panel-1`} className="pdp-tab-panel" role="tabpanel" aria-labelledby={`${id}-tab-1`} tabIndex={0} hidden={activeTab !== 1}><div className="pdp-care-grid"><div><h2>{t.shopMaterial}</h2><p>{copy.fabric}</p></div><div><h2>{t.shopCare}</h2><ul>{copy.care.map(care => <li key={care}>{care}</li>)}</ul></div></div></div>
       <div id={`${id}-panel-2`} className="pdp-tab-panel" role="tabpanel" aria-labelledby={`${id}-tab-2`} tabIndex={0} hidden={activeTab !== 2}><p>{t.productDeliveryInfo}</p><div className="pdp-policy-links"><Link href="/terms#store">{t.legalTerms}<ArrowRight aria-hidden="true" /></Link><Link href="/contact">{t.navContact}<ArrowRight aria-hidden="true" /></Link></div></div>
     </section>
+    {reviews}
     {related.length > 0 && <section className="pdp-related" aria-labelledby={`${id}-related`}><div><h2 id={`${id}-related`}>{t.productRelated}</h2><Link href="/shop">{t.storeViewAll}<ArrowRight aria-hidden="true" /></Link></div><div className="product-grid">{related.map(item => <ProductCard key={item.id} product={item} commerceEnabled={commerceEnabled} />)}</div></section>}
     <dialog ref={zoom} className="store-dialog pdp-zoom-dialog" aria-label={t.productZoom} onClick={backdrop} onClose={release} onKeyDown={event => { if (product.images.length > 1 && (event.key === "ArrowLeft" || event.key === "ArrowRight")) { event.preventDefault(); changeImage(event.key === "ArrowLeft" ? -1 : 1); } }}>
       <button type="button" className="pdp-dialog-close" onClick={() => zoom.current?.close()} aria-label={t.storeClose}><X aria-hidden="true" /></button>

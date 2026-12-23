@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { parseScrollPosition, scrollStorageKey } from "@/lib/scroll-position";
 
-/** Restore reloads after streamed content is ready; leave route and history scrolling to Next/browser. */
+/** Restore reloads, and open links to a section, after streamed content is ready; leave other route and history scrolling to Next/browser. */
 export function ScrollRestoration() {
   useEffect(() => {
     const previous = window.history.scrollRestoration;
@@ -15,7 +15,13 @@ export function ScrollRestoration() {
       try { target = parseScrollPosition(sessionStorage.getItem(key())); } catch { /* Native restoration still works. */ }
     }
 
-    let restoring = target !== null;
+    // A link such as /#reviews: the browser looks for the section before it has streamed in, and gives up.
+    let section = "";
+    if (navigation?.type === "navigate") {
+      try { section = decodeURIComponent(location.hash.slice(1)); } catch { /* Not a section on this page. */ }
+    }
+
+    let restoring = target !== null || section !== "";
     let saveFrame = 0;
     let restoreFrame = 0;
     let resizeObserver: ResizeObserver | undefined;
@@ -38,8 +44,14 @@ export function ScrollRestoration() {
       window.removeEventListener("keydown", stopRestoring);
     };
     const restore = () => {
-      if (!restoring || target === null) return;
+      if (!restoring) return;
       if (document.querySelector('main [aria-busy="true"]')) return;
+      if (target === null) {
+        const element = document.getElementById(section);
+        element?.scrollIntoView({ behavior: "instant" });
+        if (element && document.readyState === "complete") stopRestoring();
+        return;
+      }
       if (document.documentElement.scrollHeight - innerHeight < target) return;
       window.scrollTo({ top: target, behavior: "instant" });
       if (document.readyState === "complete") stopRestoring();

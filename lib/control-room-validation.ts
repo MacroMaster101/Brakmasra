@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { assignableRoles, can, MEMBER_ROLES, type MemberRole, type Permission } from "@/lib/roles";
+import { assignableRoles, can, isStaff, MEMBER_ROLES, type MemberRole, type Permission } from "@/lib/roles";
 
 // Pure Control Room rules, shared by the pages, the server actions, and the
 // tests. Client-safe: no server imports.
@@ -11,9 +11,11 @@ export const CONTROL_ROOM_SECTIONS = [
   { key: "collections", href: "/admin/collections", permission: "view_catalog" },
   { key: "discounts", href: "/admin/discounts", permission: "view_catalog" },
   { key: "orders", href: "/admin/orders", permission: "view_orders" },
+  { key: "reviews", href: "/admin/reviews", permission: "moderate_reviews" },
   { key: "messages", href: "/admin/messages", permission: "view_messages" },
   { key: "subscribers", href: "/admin/subscribers", permission: "view_newsletter" },
   { key: "team", href: "/admin/team", permission: "manage_team" },
+  { key: "accounts", href: "/admin/accounts", permission: "manage_accounts" },
   { key: "events", href: "/admin/events", permission: "manage_content" },
   { key: "content", href: "/admin/content", permission: "manage_content" },
   { key: "site", href: "/admin/site", permission: "manage_site" },
@@ -86,6 +88,11 @@ export function canChangeRole(viewer: Person, target: Person, requested: MemberR
   if (!can(viewer.role, "manage_team")) return false;
   if (viewer.id === target.id) return false;
   return assignableRoles(viewer.role, target.role).includes(requested);
+}
+
+/** Nobody deletes themselves here, and staff lose their role first. */
+export function canDeleteAccount(viewer: Person, target: Person) {
+  return can(viewer.role, "manage_accounts") && viewer.id !== target.id && !isStaff(target.role);
 }
 
 /** Role choices to offer in the form for this target; empty when the viewer can't change them. */

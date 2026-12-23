@@ -1,9 +1,11 @@
 "use client";
 
+import { KeyRound } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { updatePasswordAction, type AccountActionState } from "@/app/account/actions";
 import { FormStatus } from "@/components/account/form-status";
+import { SettingRow } from "@/components/account/setting-row";
 import { useAccountForm } from "@/components/account/use-account-form";
 import { CodeInput } from "@/components/code-input";
 import { useLanguage } from "@/components/language-provider";
@@ -34,12 +36,8 @@ export function PasswordSettings({ email, hasPassword }: { email: string; hasPas
   const [before, after] = t.accountReauthDesc(email).split(email);
 
   return (
-    <section className="panel account-panel" aria-labelledby="account-password-title">
-      <header className="account-panel-heading">
-        <h2 id="account-password-title">{title}</h2>
-        <p>{description}</p>
-      </header>
-
+    <SettingRow icon={<KeyRound aria-hidden="true" />} title={t.authPassword} value={title}>
+      <p>{description}</p>
       <form ref={formRef} className="account-form" action={formAction} onSubmit={onSubmit} onReset={() => setPassword("")}>
         {/* Stays in the form during the code step, so the retry sends the same passwords. */}
         <div className="account-form-fields" hidden={awaitingCode}>
@@ -84,6 +82,6 @@ export function PasswordSettings({ email, hasPassword }: { email: string; hasPas
         )}
         <FormStatus state={state} hidden={!active} />
       </form>
-    </section>
+    </SettingRow>
   );
 }

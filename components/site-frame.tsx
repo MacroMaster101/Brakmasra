@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSelectedLayoutSegments } from "next/navigation";
 import { useEffect } from "react";
 
 import { BackgroundMusic } from "@/components/background-music";
@@ -18,19 +18,14 @@ import { Tooltips } from "@/components/tooltips";
 import type { Language } from "@/lib/i18n";
 import type { StoreCurrency } from "@/lib/currency";
 import type { MemberSummary } from "@/lib/member";
+import { FOCUSED_AUTH_PATHS, pagePathname } from "@/lib/page-path";
 import { musicTrack, SITE_EVENTS, type SiteEventId } from "@/lib/site-events";
 import { applyThemePreference } from "@/lib/theme-preference";
 import type { ShopMenu } from "@/data/shop-menu";
 
-const focusedAuthRoutes = new Set([
-  "/forgot-password",
-  "/login",
-  "/reset-password",
-  "/signup",
-]);
-
 export function SiteFrame({
   children,
+  accountDialog,
   initialLang,
   initialCurrency,
   usdRate,
@@ -42,6 +37,8 @@ export function SiteFrame({
   catalogPrices,
 }: Readonly<{
   children: React.ReactNode;
+  /** Profile, orders and settings, open over the page. */
+  accountDialog?: React.ReactNode;
   initialLang: Language;
   initialCurrency: StoreCurrency;
   usdRate: number | null;
@@ -53,8 +50,8 @@ export function SiteFrame({
   shopMenu: ShopMenu;
   catalogPrices?: CartPrice[];
 }>) {
-  const pathname = usePathname();
-  const isFocusedAuthPage = focusedAuthRoutes.has(pathname);
+  const pathname = pagePathname(usePathname(), useSelectedLayoutSegments());
+  const isFocusedAuthPage = FOCUSED_AUTH_PATHS.has(pathname);
   const isDashboard = pathname === "/admin" || pathname.startsWith("/admin/");
   // An open tab returns to the visitor's own theme when an event ends.
   useEffect(applyThemePreference, [activeEvent]);
@@ -81,6 +78,7 @@ export function SiteFrame({
           >
             {children}
           </main>
+          {accountDialog}
           {!isFocusedAuthPage && !isDashboard && <Footer paymentNote={paymentNote} />}
           {/* Staff screens skip the customer chat button. */}
           {!isFocusedAuthPage && !isDashboard && (

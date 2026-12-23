@@ -1110,52 +1110,20 @@ html[lang="si"] .code-input legend { font-size: .8rem; font-weight: 600; letter-
 .account-header { display: flex; align-items: end; justify-content: space-between; gap: 2rem; }
 .account-header h1 { margin: .8rem 0 .4rem; font-size: clamp(3rem, 7vw, 6.5rem); font-weight: 950; line-height: .9; letter-spacing: -.07em; overflow-wrap: anywhere; }
 .account-header p { margin: 0; color: var(--text-secondary); }
-.account-grid { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 1rem; }
-.account-profile, .account-orders { border: 1px solid rgba(81, 64, 68, .7); border-radius: var(--radius-card); background: linear-gradient(145deg, rgba(27, 25, 25, .9), rgba(13, 13, 13, .96)); box-shadow: var(--surface-shadow); }
-.account-profile { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.25rem; padding: clamp(1.5rem, 4vw, 2.5rem); }
-.account-profile > svg, .account-orders > svg { width: 26px; height: 26px; color: var(--accent-bright); stroke-width: 1.6; }
-.account-profile h2, .account-orders h2 { margin: 0; font-size: 1.45rem; letter-spacing: -.035em; }
-.account-profile dl { margin: 1.5rem 0 0; }
-.account-profile dl > div { padding: .8rem 0; border-bottom: 1px solid rgba(81, 64, 68, .55); }
-.account-profile dl > div:last-child { border-bottom: 0; }
-.account-profile dt { color: var(--text-muted); font: 700 .63rem/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
-.account-profile dd { margin: .3rem 0 0; color: var(--text-secondary); overflow-wrap: anywhere; }
-.account-orders { min-height: 360px; padding: clamp(2rem, 5vw, 4rem); display: flex; align-items: flex-start; justify-content: center; flex-direction: column; }
-.account-orders h2 { margin-top: 1.25rem; font-size: clamp(2rem, 4vw, 3.3rem); }
-.account-orders p { max-width: 470px; margin: .6rem 0 1.6rem; color: var(--text-secondary); }
-/* Account area: tabs, profile, orders, settings */
+/* Account area */
 .account-shell > * { min-width: 0; }
 .account-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; }
-.account-identity { display: flex; align-items: center; gap: clamp(1.1rem, 3vw, 2rem); min-width: 0; }
-.account-avatar { width: clamp(84px, 9vw, 124px); aspect-ratio: 1; flex: 0 0 auto; display: grid; place-items: center; border: 1px solid rgba(223, 52, 64, .5); border-radius: 50%; background: radial-gradient(circle at 30% 24%, rgba(223, 52, 64, .95), #7d0a12 48%, #2a0407 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 18px 50px rgba(101, 8, 13, .35); color: var(--text); font: 800 clamp(1.9rem, 3.4vw, 2.9rem)/1 var(--display); letter-spacing: -.04em; text-transform: uppercase; }
-.account-identity-copy { min-width: 0; }
-.account-identity-copy h1 { margin: .55rem 0 .35rem; font-size: clamp(2.3rem, 5vw, 4.6rem); font-weight: 950; line-height: .95; letter-spacing: -.06em; overflow-wrap: anywhere; }
-.account-identity-email { margin: 0; color: var(--text-secondary); overflow-wrap: anywhere; }
-.account-identity-since { margin: .35rem 0 0; color: var(--text-muted); font-size: .82rem; }
-.account-identity-since span { font: 700 .63rem/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
 .account-hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; flex: 0 0 auto; }
 
-.account-tabs { display: flex; gap: 4px; width: fit-content; max-width: 100%; padding: 4px; overflow-x: auto; border: 1px solid var(--border-light); border-radius: var(--radius-control); background: var(--surface); scrollbar-width: none; }
-.account-tabs::-webkit-scrollbar { display: none; }
-.account-tabs a { min-height: 42px; flex: 0 0 auto; display: inline-flex; align-items: center; gap: .55rem; padding: 0 1.1rem; border-radius: 8px; color: var(--text-secondary); font: 700 .7rem/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; transition: background .2s, color .2s; }
-.account-tabs a:hover { background: rgba(241, 240, 236, .07); color: var(--text); }
-.account-tabs a[aria-current="page"] { background: var(--text); color: var(--background); }
-.account-tabs a:focus-visible { outline-offset: -2px; }
-.account-tabs svg { width: 16px; height: 16px; stroke-width: 1.8; }
 
 .account-content { display: grid; gap: 1rem; }
 .account-content > .account-notice { margin: 0; }
-.account-panel { padding: clamp(1.4rem, 3.5vw, 2.5rem); }
-.account-panel-heading h2 { margin: 0; font-size: clamp(1.35rem, 2.2vw, 1.75rem); letter-spacing: -.035em; }
-.account-panel-heading p { max-width: 620px; margin: .5rem 0 0; color: var(--text-secondary); font-size: .9rem; line-height: 1.55; }
 .account-form { max-width: 620px; display: grid; gap: 1.1rem; margin-top: 1.6rem; }
 .account-form-fields { display: grid; gap: 1.1rem; }
 .account-form-fields[hidden] { display: none; }
 .account-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-top: .25rem; }
 .account-form-status { flex: 1 1 14rem; margin: 0; }
 .account-form-status:empty { display: none; }
-.account-readonly-value { min-height: 50px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .7rem 1rem; border: 1px dashed var(--border-light); border-radius: var(--radius-control); background: rgba(16, 15, 15, .6); }
-.account-readonly-value strong { color: var(--text); font: 600 .95rem/1.4 var(--body); letter-spacing: normal; overflow-wrap: anywhere; }
 .account-inline-link { display: inline-flex; align-items: center; gap: .4rem; color: var(--accent-bright); font: 700 .8rem/1.3 var(--body); letter-spacing: normal; overflow-wrap: anywhere; }
 .account-inline-link:hover { color: var(--text); }
 .account-inline-link svg { width: 15px; height: 15px; flex: 0 0 auto; }
@@ -1169,55 +1137,22 @@ html[lang="si"] .code-input legend { font-size: .8rem; font-weight: 600; letter-
 .account-code-step .code-paste { margin-top: .7rem; }
 .account-cancel { color: var(--text-secondary); }
 
-.account-orders-empty { min-height: 320px; }
-.account-order-list { display: grid; gap: .6rem; margin: 1.6rem 0 0; padding: 0; list-style: none; }
-.account-order { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, .9fr); align-items: center; gap: 1rem; padding: 1rem 1.2rem; border: 1px solid rgba(81, 64, 68, .6); border-radius: var(--radius-control); background: rgba(16, 15, 15, .6); }
-.account-order > div { display: grid; gap: .35rem; min-width: 0; }
-.account-order span { color: var(--text-muted); font: 700 .6rem/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
-.account-order strong, .account-order time { color: var(--text); font-size: .9rem; overflow-wrap: anywhere; }
-.account-order-id strong { font-family: var(--mono); letter-spacing: .02em; }
-.account-order-total { text-align: end; }
-.account-order-status { width: fit-content; padding: .3rem .65rem; border: 1px solid var(--border-light); border-radius: 999px; color: var(--text-secondary); font: 700 .66rem/1.2 var(--mono); font-style: normal; letter-spacing: .05em; text-transform: uppercase; }
-.account-order-status.is-paid, .account-order-status.is-fulfilled { border-color: rgba(241, 240, 236, .35); color: var(--text); }
-.account-order-status.is-pending { border-color: rgba(223, 52, 64, .55); background: rgba(101, 8, 13, .18); color: #ffabb1; }
-.account-order-status.is-cancelled, .account-order-status.is-refunded { color: var(--text-muted); }
 
-.account-settings { display: grid; gap: 1rem; }
-.account-methods { display: grid; gap: .6rem; margin: 1.4rem 0 0; padding: 0; list-style: none; }
-.account-methods li { display: flex; align-items: center; gap: .9rem; padding: .85rem 1rem; border: 1px solid rgba(81, 64, 68, .6); border-radius: var(--radius-control); background: rgba(16, 15, 15, .6); }
-.account-method-icon { width: 36px; height: 36px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 10px; background: rgba(241, 240, 236, .06); color: var(--text); }
-.account-method-icon svg { width: 18px; height: 18px; stroke-width: 1.7; }
-.account-method-label { flex: 1; min-width: 0; font-weight: 700; }
-.account-method-state { padding: .3rem .65rem; border: 1px solid var(--border-light); border-radius: 999px; color: var(--text-muted); font: 700 .64rem/1.2 var(--mono); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
-.account-method-state.is-on { border-color: rgba(223, 52, 64, .55); background: rgba(101, 8, 13, .2); color: var(--text); }
-.account-danger { border-color: rgba(223, 52, 64, .32); }
-.account-danger .account-inline-link { display: inline; font-size: inherit; }
-.account-danger .account-inline-link svg { display: inline; margin-right: .3rem; vertical-align: -2px; }
 .account-loading > div { display: grid; gap: 1rem; max-width: 620px; }
 
 @media (max-width: 767px) {
   .account-hero { align-items: stretch; flex-direction: column; gap: 1.5rem; }
-  .account-identity { align-items: flex-start; }
-  .account-avatar { width: 72px; font-size: 1.65rem; }
-  .account-identity-copy h1 { font-size: clamp(2rem, 9vw, 2.8rem); }
   .account-hero-actions, .account-hero-actions form, .account-hero-actions .button { width: 100%; }
-  .account-tabs { width: 100%; }
-  .account-tabs a { flex: 1 0 auto; justify-content: center; padding-inline: .9rem; }
   .account-form-actions .button { width: 100%; }
   .account-code-step { padding: 1rem; }
   .account-code-step .code-input > div { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .4rem; }
-  .account-order { grid-template-columns: 1fr 1fr; gap: .9rem 1rem; }
-  .account-order-total { text-align: start; }
 }
 
 /* Sinhala: room for vowel signs, no uppercase or tracking on the small labels. */
-html[lang="si"] :is(.account-identity-copy h1, .account-panel-heading h2, .account-code-step h3) { font-weight: 800; line-height: 1.3; }
-html[lang="si"] .account-identity-copy h1 { font-size: clamp(1.9rem, 4vw, 3.4rem); }
-html[lang="si"] :is(.account-identity-since span, .account-tabs a, .account-order span, .account-order-status, .account-method-state) { font-size: .78rem; font-weight: 600; line-height: 1.4; text-transform: none; }
-html[lang="si"] .account-tabs a { min-height: 44px; }
+html[lang="si"] :is(.account-panel-heading h2, .account-code-step h3) { font-weight: 800; line-height: 1.3; }
+html[lang="si"] :is(.account-order span, .account-order-status, .account-method-state) { font-size: .78rem; font-weight: 600; line-height: 1.4; text-transform: none; }
 html[lang="si"] :is(.account-panel-heading p, .account-code-step > p, .account-inline-link) { line-height: 1.7; }
 @media (max-width: 767px) {
-  html[lang="si"] .account-identity-copy h1 { font-size: clamp(1.6rem, 7.4vw, 2.2rem); }
 }
 /* Loading states */
 .loading-page { min-height: 72dvh; }
@@ -1415,7 +1350,6 @@ body:not(:has(.home-hero)) .footer-cta { display: none; }
   .auth-shell { grid-template-columns: minmax(0, .82fr) minmax(390px, 1fr); }
   .auth-art-copy { inset-inline: 1.75rem; }
   .auth-art-copy h2 { font-size: clamp(2.4rem, 5vw, 3.5rem); }
-  .account-grid { grid-template-columns: 1fr; }
   .loading-home-copy { width: min(650px, 82vw); }
   .loading-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .loading-product-detail { gap: 2rem; }
@@ -1619,7 +1553,6 @@ body:not(:has(.home-hero)) .footer-cta { display: none; }
   .checkout-header h1, .admin-shell h1 { font-size: clamp(2.65rem, 15vw, 3rem); }
   .auth-panel { padding-inline: 1.2rem; }
   .auth-art { min-height: 180px; }
-  .account-profile { grid-template-columns: 1fr; }
   .panel { padding: 1.25rem; }
 }
 
@@ -1763,7 +1696,6 @@ html[lang="si"] .legal-toc > span { font-size: .8rem; font-weight: 600; }
 .role-badge.is-supporter { border-color: rgba(167, 139, 250, .5); background: rgba(109, 40, 217, .18); color: #c4b5fd; }
 /* The member menu styles every span in the identity block; the badge keeps its own size. */
 .member-identity .role-badge { margin-top: .1rem; font-size: .58rem; overflow: visible; }
-.account-identity-copy .role-badge { margin-top: .8rem; }
 
 .member-row-control { color: var(--text); }
 .member-row-control .member-row-icon { border-color: rgba(223, 52, 64, .4); background: rgba(163, 13, 24, .12); color: var(--accent-bright); }
@@ -1808,9 +1740,9 @@ html[lang="si"] .legal-toc > span { font-size: .8rem; font-weight: 600; }
 .cr-status:is(.is-spam, .is-cancelled, .is-refunded, .is-unsubscribed, .is-off) { border-color: var(--border); color: var(--text-muted); }
 
 .cr-filter { display: flex; flex-wrap: wrap; gap: .45rem; }
-.cr-filter a { min-height: 40px; display: inline-flex; align-items: center; padding: 0 1rem; border: 1px solid var(--border-light); border-radius: 999px; color: var(--text-secondary); font: 700 .66rem/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; transition: border-color .2s, color .2s, background .2s; }
-.cr-filter a:hover { border-color: var(--text-muted); color: var(--text); }
-.cr-filter a[aria-current="page"] { border-color: var(--text); background: var(--text); color: var(--background); }
+.cr-filter :is(a, button) { min-height: 40px; display: inline-flex; align-items: center; padding: 0 1rem; border: 1px solid var(--border-light); border-radius: 999px; color: var(--text-secondary); font: 700 .66rem/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; transition: border-color .2s, color .2s, background .2s; }
+.cr-filter :is(a, button):hover { border-color: var(--text-muted); color: var(--text); }
+.cr-filter :is(a[aria-current="page"], button[aria-pressed="true"]) { border-color: var(--text); background: var(--text); color: var(--background); }
 
 .cr-messages { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
 .cr-message { min-width: 0; display: grid; gap: .9rem; padding: 1.1rem 1.2rem; border: 1px solid rgba(81, 64, 68, .6); border-radius: var(--radius-control); background: rgba(16, 15, 15, .6); }
@@ -1908,7 +1840,7 @@ html[lang="si"] .legal-toc > span { font-size: .8rem; font-weight: 600; }
 
 html[lang="si"] :is(.cr-panel-heading h2, .cr-empty h3) { font-weight: 800; line-height: 1.35; }
 html[lang="si"] :is(
-  .role-badge, .cr-identity-label, .cr-nav-heading, .cr-filter a, .cr-status, .cr-stat-label, .cr-counts span,
+  .role-badge, .cr-identity-label, .cr-nav-heading, .cr-filter :is(a, button), .cr-status, .cr-stat-label, .cr-counts span,
   .cr-table th, .cr-table td::before, .cr-message-meta dt, .cr-inline-form label > span, .cr-find-form label > span,
   .cr-current-role > span, .cr-message-toggle, .cr-manage summary
 ) {
@@ -1919,10 +1851,8 @@ html[lang="si"] :is(
 }
 html[lang="si"] .role-badge { font-size: .72rem; }
 html[lang="si"] .role-badge-md { font-size: .78rem; }
-html[lang="si"] .cr-filter a { min-height: 44px; }
+html[lang="si"] .cr-filter :is(a, button) { min-height: 44px; }
 html[lang="si"] :is(.cr-panel-heading p, .cr-access li, .cr-note, .cr-empty p, .cr-message-text, .cr-message-preview) { line-height: 1.7; }
-@media (max-width: 767px) {
-}
 
 /* ─────────────────────────────────────────────────
    Sinhala typography
@@ -2042,43 +1972,10 @@ html[lang="si"] .nav-links > a { font-weight: 600; line-height: 1.4; }
 :root[data-theme="dark"] .avatar-photo-frame:has(> .avatar-photo)::after { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .avatar-photo-frame:has(> .avatar-photo)::after { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); } }
 
-.avatar-editor { display: flex; align-items: center; gap: clamp(1.1rem, 3vw, 1.8rem); }
-.avatar-editor-visual { position: relative; flex: 0 0 auto; }
-.avatar-editor-photo { width: clamp(88px, 10vw, 112px); aspect-ratio: 1; display: grid; place-items: center; border: 1px solid rgba(223, 52, 64, .55); border-radius: 22px; background: radial-gradient(circle at 30% 24%, rgba(223, 52, 64, .95), #7d0a12 48%, #2a0407 100%); box-shadow: 0 0 0 4px rgba(223, 52, 64, .08), 0 18px 46px rgba(101, 8, 13, .38); color: var(--text); font: 800 clamp(1.8rem, 3vw, 2.3rem)/1 var(--display); letter-spacing: -.04em; user-select: none; }
-.avatar-editor-camera { position: absolute; right: -10px; bottom: -10px; width: 38px; height: 38px; display: grid; place-items: center; border: 3px solid var(--background-secondary); border-radius: 50%; background: var(--accent-bright); color: #fff; cursor: pointer; transition: background .2s ease, transform .2s ease; }
-.avatar-editor-camera:hover { background: var(--accent); transform: scale(1.06); }
-.avatar-editor-camera svg { width: 16px; height: 16px; }
-.avatar-editor-visual:has(input:focus-visible) .avatar-editor-camera { outline: 2px solid var(--text); outline-offset: 2px; }
 
-.avatar-editor-body { min-width: 0; flex: 1 1 auto; display: grid; gap: .7rem; }
-.avatar-editor-identity { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
-.avatar-editor-identity > div { min-width: 0; }
-.avatar-editor-name { margin: 0; color: var(--text); font: 800 clamp(1.05rem, 1.6vw, 1.25rem)/1.25 var(--display); overflow-wrap: anywhere; }
-.avatar-editor-email { margin: .2rem 0 0; color: var(--text-secondary); font: 500 .88rem/1.4 var(--body); overflow-wrap: anywhere; }
-.avatar-editor-source { flex: 0 0 auto; padding: .32rem .7rem; border: 1px solid rgba(223, 52, 64, .45); border-radius: 999px; background: rgba(223, 52, 64, .1); color: #ff8a92; font: 800 .66rem/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
-.avatar-editor-source.is-new { border-color: rgba(241, 240, 236, .4); background: rgba(241, 240, 236, .08); color: var(--text); }
 
-.avatar-editor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1.1rem; }
-.avatar-editor-actions:has(input:focus-visible) label[for] { outline: 2px solid var(--accent-bright); outline-offset: 3px; border-radius: 8px; }
-.avatar-editor-link { display: inline-flex; align-items: center; gap: .5rem; min-height: 40px; padding: 0; border: 0; background: none; color: var(--text); font: 700 .92rem/1.2 var(--body); cursor: pointer; transition: color .2s ease; }
-.avatar-editor-link svg { width: 17px; height: 17px; flex: 0 0 auto; }
-.avatar-editor-link:hover { color: var(--accent-bright); }
-.avatar-editor-link.is-danger:hover { color: #ff6b75; }
-.avatar-editor-link:disabled, .avatar-editor-link.is-disabled { color: var(--text-muted); cursor: not-allowed; opacity: .6; }
-.avatar-editor-link.is-disabled { pointer-events: none; }
-.avatar-editor-button { min-height: 42px; }
-.avatar-editor-button svg { width: 16px; height: 16px; }
-.avatar-editor-help { margin: 0; color: var(--text-muted); font: 500 .82rem/1.5 var(--body); }
-.avatar-editor .account-form-status:empty { display: none; }
 
-html[lang="si"] .avatar-editor-source { letter-spacing: 0; text-transform: none; font-family: var(--body); font-size: .72rem; }
-html[lang="si"] .avatar-editor-link { font-size: .88rem; line-height: 1.5; }
 
-@media (max-width: 560px) {
-  .avatar-editor { flex-direction: column; align-items: flex-start; }
-  .avatar-editor-body { width: 100%; }
-  .avatar-editor-identity { flex-direction: column; gap: .6rem; }
-}
 
 /* Control Room: store management */
 .cr-status.is-draft { border-color: rgba(241, 240, 236, .28); color: var(--text-secondary); }

@@ -27,6 +27,7 @@ import "./control-room-workspace.css";
 import "./storefront-events.css";
 import "./storefront-splash.css";
 import "./storefront-fit.css";
+import "./storefront-account.css";
 import { SiteFrame } from "@/components/site-frame";
 import { SplashScreen } from "@/components/splash-screen";
 import { site } from "@/data/site";
@@ -86,7 +87,8 @@ export async function generateViewport(): Promise<Viewport> {
 
 export default async function RootLayout({
   children,
-}: Readonly<{ children: React.ReactNode }>) {
+  account,
+}: Readonly<{ children: React.ReactNode; account: React.ReactNode }>) {
   await connection();
   const preferences = await cookies();
   const lang = parseLanguage(preferences.get(LANGUAGE_COOKIE)?.value);
@@ -119,6 +121,7 @@ export default async function RootLayout({
         <SplashScreen event={activeEvent} />
         <ContentProvider content={content}>
         <SiteFrame
+          accountDialog={account}
           initialLang={lang}
           initialCurrency={currency}
           usdRate={usdRate}

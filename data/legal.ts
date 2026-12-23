@@ -8,7 +8,7 @@ import type { Language } from "@/lib/i18n";
   Inline links use [label](/path) for pages on this site, or
   [label](mailto:address) for the support inbox.
 */
-export const LEGAL_UPDATED = "2026-12-22";
+export const LEGAL_UPDATED = "2026-12-23";
 
 export type LegalBlock = { type: "p"; text: string } | { type: "list"; items: string[] };
 export type LegalSection = { id: string; title: string; blocks: LegalBlock[] };
@@ -34,6 +34,7 @@ const privacyEn: LegalDocument = {
           "Account details: your name, email address, and password when you create an account, and a mobile number if you choose to add one. Passwords are stored in hashed form by our authentication provider; we never see them in plain text.",
           "Google sign-in: if you choose Continue with Google, we receive your name, email address, and profile picture from your Google account.",
           "Contact messages: the name, email address, topic, and message you send through the contact form.",
+          "Reviews of our shop and items: the star rating, the review, and the name you choose to show with it, either your account name or a different one, and the picture you choose: your account photo or one of our drawings. We link the review to your account, so you can edit or delete it.",
           "WhatsApp orders: the items you want and the details you send us in the chat, such as your name, delivery address, and phone number.",
           "Drop alerts: your email address and the time you agreed to receive them.",
           "Technical data: your IP address and basic browser information, processed when you use the site to keep it secure and working.",
@@ -50,6 +51,8 @@ const privacyEn: LegalDocument = {
           "To confirm and deliver the orders you send us on WhatsApp.",
           "To contact you about your orders and deliveries, using the mobile number you gave us.",
           "To reply to messages you send us.",
+          "To publish the reviews you write, with the name you chose, after we check them. Your email address is never shown.",
+          "To mark a review as written by a verified buyer when a paid order on your account includes the item, or any item for a shop review.",
           "To send the drop alerts you asked for.",
           "To protect the site against spam, abuse, and repeated sign-in attempts.",
           "To understand overall site performance through privacy-friendly, anonymous statistics.",
@@ -61,7 +64,7 @@ const privacyEn: LegalDocument = {
       id: "google",
       title: "Google sign-in",
       blocks: [
-        { type: "p", text: "When you sign in with Google, we request only your basic profile (name and profile picture) and your email address. We use this information solely to create your BRAKMASRA account and sign you in. We do not request access to your Gmail, contacts, files, or any other Google data." },
+        { type: "p", text: "When you sign in with Google, we request only your basic profile (name and profile picture) and your email address. We use this information solely to create your BRAKMASRA account and sign you in, and to show your name and photo with a review if you choose to. We do not request access to your Gmail, contacts, files, or any other Google data." },
         { type: "p", text: "BRAKMASRA's use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. We do not transfer this information to others except the service providers listed below that run the site, and we never use it for advertising." },
       ],
     },
@@ -99,6 +102,7 @@ const privacyEn: LegalDocument = {
         { type: "list", items: [
           "Account details: for as long as your account exists.",
           "Contact messages: only as long as needed to handle your request.",
+          "Reviews: until you delete them, we remove them, or your account is deleted.",
           "Drop alert emails: until you ask us to stop.",
           "Security records containing your IP address: deleted automatically, usually within a day after they expire.",
         ] },
@@ -108,7 +112,7 @@ const privacyEn: LegalDocument = {
       id: "rights",
       title: "Your choices and rights",
       blocks: [
-        { type: "p", text: "You can ask us to access, correct, or delete your personal information, to delete your account, or to stop sending drop alerts. We aim to handle your data in line with applicable law, including Sri Lanka's Personal Data Protection Act, No. 9 of 2022." },
+        { type: "p", text: "You can delete your account yourself under Settings in your account. This also deletes your profile, photo, and reviews; we keep records of past orders. You can also ask us to access, correct, or delete your personal information, or to stop sending drop alerts. We aim to handle your data in line with applicable law, including Sri Lanka's Personal Data Protection Act, No. 9 of 2022." },
         { type: "p", text: "To make a request, email [support@brakmasra.com](mailto:support@brakmasra.com) or use the [contact page](/contact). We may ask you to confirm your identity before acting on it." },
       ],
     },
@@ -162,6 +166,7 @@ const privacySi: LegalDocument = {
           "ගිණුම් විස්තර: ඔබ ගිණුමක් සාදන විට ඔබගේ නම, ඊමේල් ලිපිනය සහ මුරපදය, සහ ඔබ එක් කිරීමට තෝරා ගන්නේ නම් ජංගම දුරකථන අංකය. මුරපද අපගේ සත්‍යාපන සේවාව විසින් ආරක්ෂිත (hash කළ) ආකාරයෙන් ගබඩා කරයි; අපට ඒවා කිසිවිටෙක සාමාන්‍ය පෙළෙන් නොපෙනේ.",
           "Google හරහා පිවිසීම: ඔබ Google සමඟ ඉදිරියට යාම තෝරා ගන්නේ නම්, ඔබගේ Google ගිණුමෙන් නම, ඊමේල් ලිපිනය සහ පැතිකඩ ඡායාරූපය අපට ලැබේ.",
           "සම්බන්ධ වීමේ පණිවිඩ: සම්බන්ධ වීමේ පෝරමය හරහා ඔබ එවන නම, ඊමේල් ලිපිනය, මාතෘකාව සහ පණිවිඩය.",
+          "අපගේ සාප්පුව සහ භාණ්ඩ පිළිබඳ සමාලෝචන: තරු ශ්‍රේණිය, සමාලෝචනය සහ එය සමඟ පෙන්වීමට ඔබ තෝරන නම (ඔබගේ ගිණුමේ නම හෝ වෙනත් නමක්) සහ ඔබ තෝරන පින්තූරය (ඔබගේ ගිණුමේ ඡායාරූපය හෝ අපගේ චිත්‍රයක්). ඔබට එය සංස්කරණය කිරීමට හෝ මකා දැමීමට හැකි වන පරිදි අපි සමාලෝචනය ඔබගේ ගිණුමට සම්බන්ධ කරමු.",
           "WhatsApp ඇණවුම්: ඔබට අවශ්‍ය භාණ්ඩ සහ ඔබගේ නම, බෙදාහැරීමේ ලිපිනය සහ දුරකථන අංකය වැනි ඔබ කතාබහේදී අපට එවන විස්තර.",
           "නිකුතු දැනුම්දීම්: ඔබගේ ඊමේල් ලිපිනය සහ ඒවා ලබා ගැනීමට ඔබ එකඟ වූ වේලාව.",
           "තාක්ෂණික දත්ත: වෙබ් අඩවිය ආරක්ෂිතව සහ නිසි ලෙස ක්‍රියාත්මක කිරීම සඳහා ඔබගේ IP ලිපිනය සහ මූලික බ්‍රවුසර තොරතුරු.",
@@ -178,6 +183,8 @@ const privacySi: LegalDocument = {
           "ඔබ WhatsApp හරහා එවන ඇණවුම් තහවුරු කර බෙදාහැරීමට.",
           "ඔබ ලබා දුන් ජංගම දුරකථන අංකය භාවිතයෙන් ඔබගේ ඇණවුම් සහ බෙදාහැරීම් ගැන ඔබව සම්බන්ධ කර ගැනීමට.",
           "ඔබ අපට එවන පණිවිඩවලට පිළිතුරු දීමට.",
+          "ඔබ ලියන සමාලෝචන පරීක්ෂා කළ පසු, ඔබ තෝරාගත් නම සමඟ පළ කිරීමට. ඔබගේ ඊමේල් ලිපිනය කිසිවිටෙක පෙන්වන්නේ නැත.",
+          "ඔබගේ ගිණුමේ ගෙවූ ඇණවුමක එම භාණ්ඩය (සාප්පුව පිළිබඳ සමාලෝචනයකට නම් ඕනෑම භාණ්ඩයක්) ඇත්නම්, සමාලෝචනය තහවුරු කළ ගැනුම්කරුවෙකුගේ එකක් ලෙස සලකුණු කිරීමට.",
           "ඔබ ඉල්ලූ නිකුතු දැනුම්දීම් එවීමට.",
           "ස්පෑම්, අපයෝජන සහ නැවත නැවත පිවිසීමේ උත්සාහයන්ගෙන් වෙබ් අඩවිය ආරක්ෂා කිරීමට.",
           "රහස්‍යතාවයට හිතකර, නිර්නාමික සංඛ්‍යාලේඛන හරහා වෙබ් අඩවියේ සමස්ත ක්‍රියාකාරිත්වය තේරුම් ගැනීමට.",
@@ -189,7 +196,7 @@ const privacySi: LegalDocument = {
       id: "google",
       title: "Google හරහා පිවිසීම",
       blocks: [
-        { type: "p", text: "ඔබ Google හරහා පිවිසෙන විට, අපි ඉල්ලන්නේ ඔබගේ මූලික පැතිකඩ (නම සහ පැතිකඩ ඡායාරූපය) සහ ඊමේල් ලිපිනය පමණි. මෙම තොරතුරු භාවිත කරන්නේ ඔබගේ BRAKMASRA ගිණුම සාදා ඔබව පිවිසීමට පමණි. ඔබගේ Gmail, සම්බන්ධතා, ගොනු හෝ වෙනත් කිසිදු Google දත්තයකට අපි ප්‍රවේශය ඉල්ලන්නේ නැත." },
+        { type: "p", text: "ඔබ Google හරහා පිවිසෙන විට, අපි ඉල්ලන්නේ ඔබගේ මූලික පැතිකඩ (නම සහ පැතිකඩ ඡායාරූපය) සහ ඊමේල් ලිපිනය පමණි. මෙම තොරතුරු භාවිත කරන්නේ ඔබගේ BRAKMASRA ගිණුම සාදා ඔබව පිවිසීමට, සහ ඔබ තෝරා ගන්නේ නම් සමාලෝචනයක් සමඟ ඔබගේ නම සහ ඡායාරූපය පෙන්වීමට පමණි. ඔබගේ Gmail, සම්බන්ධතා, ගොනු හෝ වෙනත් කිසිදු Google දත්තයකට අපි ප්‍රවේශය ඉල්ලන්නේ නැත." },
         { type: "p", text: "Google API වෙතින් ලැබෙන තොරතුරු BRAKMASRA භාවිත කරන්නේ Limited Use අවශ්‍යතා ඇතුළුව Google API Services User Data Policy ප්‍රතිපත්තියට අනුකූලවය. පහත දැක්වෙන, වෙබ් අඩවිය ක්‍රියාත්මක කරන සේවා සපයන්නන් හැර අපි මෙම තොරතුරු වෙනත් කිසිවෙකුට ලබා නොදෙන අතර, ඒවා කිසිවිටෙක වෙළඳ දැන්වීම් සඳහා භාවිත නොකරමු." },
       ],
     },
@@ -227,6 +234,7 @@ const privacySi: LegalDocument = {
         { type: "list", items: [
           "ගිණුම් විස්තර: ඔබගේ ගිණුම පවතින තාක් කල්.",
           "සම්බන්ධ වීමේ පණිවිඩ: ඔබගේ ඉල්ලීම හැසිරවීමට අවශ්‍ය කාලය පමණි.",
+          "සමාලෝචන: ඔබ ඒවා මකන තුරු, අප ඒවා ඉවත් කරන තුරු, හෝ ඔබගේ ගිණුම මකා දමන තුරු.",
           "නිකුතු දැනුම්දීම් ඊමේල්: නතර කරන ලෙස ඔබ ඉල්ලන තුරු.",
           "ඔබගේ IP ලිපිනය අඩංගු ආරක්ෂණ වාර්තා: කල් ඉකුත් වූ පසු, සාමාන්‍යයෙන් දිනයක් ඇතුළත ස්වයංක්‍රීයව මකා දැමේ.",
         ] },
@@ -236,7 +244,7 @@ const privacySi: LegalDocument = {
       id: "rights",
       title: "ඔබගේ තේරීම් සහ අයිතිවාසිකම්",
       blocks: [
-        { type: "p", text: "ඔබගේ පුද්ගලික තොරතුරු වෙත ප්‍රවේශ වීමට, නිවැරදි කිරීමට හෝ මකා දැමීමට, ඔබගේ ගිණුම මකා දැමීමට, හෝ නිකුතු දැනුම්දීම් නතර කිරීමට ඔබට අපෙන් ඉල්ලිය හැක. 2022 අංක 9 දරන ශ්‍රී ලංකා පුද්ගලික දත්ත ආරක්ෂණ පනත ඇතුළු අදාළ නීතිවලට අනුකූලව ඔබගේ දත්ත හැසිරවීමට අපි උත්සාහ කරමු." },
+        { type: "p", text: "ඔබගේ ගිණුමේ සැකසුම් යටතේ ඔබටම ගිණුම මකා දැමිය හැක. එවිට ඔබගේ පැතිකඩ, ඡායාරූපය සහ සමාලෝචන ද මැකෙන අතර, පෙර ඇණවුම් පිළිබඳ වාර්තා අපි තබා ගනිමු. ඔබගේ පුද්ගලික තොරතුරු වෙත ප්‍රවේශ වීමට, නිවැරදි කිරීමට හෝ මකා දැමීමට, හෝ නිකුතු දැනුම්දීම් නතර කිරීමට ඔබට අපෙන් ඉල්ලිය හැක. 2022 අංක 9 දරන ශ්‍රී ලංකා පුද්ගලික දත්ත ආරක්ෂණ පනත ඇතුළු අදාළ නීතිවලට අනුකූලව ඔබගේ දත්ත හැසිරවීමට අපි උත්සාහ කරමු." },
         { type: "p", text: "ඉල්ලීමක් කිරීමට [support@brakmasra.com](mailto:support@brakmasra.com) වෙත ඊමේල් කරන්න, නැතහොත් [සම්බන්ධ වීමේ පිටුව](/contact) භාවිත කරන්න. ඉල්ලීම ක්‍රියාත්මක කිරීමට පෙර ඔබගේ අනන්‍යතාවය තහවුරු කරන ලෙස අපි ඉල්ලා සිටිය හැක." },
       ],
     },
@@ -312,8 +320,9 @@ const termsEn: LegalDocument = {
           "Break the law or infringe anyone's rights.",
           "Attempt to bypass security, overload the site, or access data that is not yours.",
           "Use bots or scripts to scrape the site, create accounts, or submit forms.",
-          "Send spam, abusive messages, or harmful content through the contact form.",
+          "Send spam, abusive messages, or harmful content through the contact form or in reviews.",
         ] },
+        { type: "p", text: "Reviews must be your own honest opinion of the item or our shop. We read each review before it is published, and we may decline or remove reviews that are fake, abusive, off-topic, or share someone's personal details. A review is never declined just because it is critical." },
       ],
     },
     {
@@ -409,8 +418,9 @@ const termsSi: LegalDocument = {
           "නීතිය කඩ කරන්න හෝ කිසිවෙකුගේ අයිතිවාසිකම් උල්ලංඝනය කරන්න එපා.",
           "ආරක්ෂණ පියවර මඟ හැරීමට, වෙබ් අඩවිය අධිභාරයට පත් කිරීමට, හෝ ඔබට අයත් නොවන දත්ත වෙත ප්‍රවේශ වීමට උත්සාහ කරන්න එපා.",
           "වෙබ් අඩවියේ දත්ත උකහා ගැනීමට, ගිණුම් සෑදීමට හෝ පෝරම යැවීමට බොට් හෝ ස්ක්‍රිප්ට් භාවිත කරන්න එපා.",
-          "සම්බන්ධ වීමේ පෝරමය හරහා ස්පෑම්, අපහාසාත්මක පණිවිඩ හෝ හානිකර අන්තර්ගත යවන්න එපා.",
+          "සම්බන්ධ වීමේ පෝරමය හරහා හෝ සමාලෝචනවල ස්පෑම්, අපහාසාත්මක පණිවිඩ හෝ හානිකර අන්තර්ගත යවන්න එපා.",
         ] },
+        { type: "p", text: "සමාලෝචන භාණ්ඩය හෝ අපගේ සාප්පුව පිළිබඳ ඔබගේම අවංක අදහස විය යුතුය. පළ කිරීමට පෙර අපි සෑම සමාලෝචනයක්ම කියවන අතර, ව්‍යාජ, අපහාසාත්මක, අදාළ නොවන, හෝ යමෙකුගේ පුද්ගලික විස්තර අඩංගු සමාලෝචන ප්‍රතික්ෂේප කිරීමට හෝ ඉවත් කිරීමට අපට හැක. විවේචනාත්මක වීම නිසා පමණක් සමාලෝචනයක් කිසිවිටෙක ප්‍රතික්ෂේප නොකෙරේ." },
       ],
     },
     {

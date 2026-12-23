@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { noIndex, requireControlRoom } from "@/app/admin/access";
 import { DashboardShell } from "@/components/control-room/dashboard-shell";
 import { countNewMessages } from "@/lib/control-room";
+import { countWaitingReviews } from "@/lib/review-store";
 import { can } from "@/lib/roles";
 import { DashboardToolbar } from "@/components/control-room/dashboard-toolbar";
 import { DashboardNotifications } from "@/components/control-room/notifications";
@@ -17,7 +18,10 @@ export default async function ControlRoomLayout({ children, modal }: { children:
   // Each page checks again: layouts don't re-run on every client navigation.
   const viewer = await requireControlRoom("control_room", "/admin");
 
-  const unread = can(viewer.role, "view_messages") ? await countNewMessages() : undefined;
+  const [unread, waitingReviews] = await Promise.all([
+    can(viewer.role, "view_messages") ? countNewMessages() : undefined,
+    can(viewer.role, "moderate_reviews") ? countWaitingReviews() : undefined,
+  ]);
   const member = { name: viewer.name, email: viewer.email, initials: viewer.initials, role: viewer.role, avatarUrl: viewer.avatarUrl };
 
   return (
@@ -25,7 +29,7 @@ export default async function ControlRoomLayout({ children, modal }: { children:
     <DashboardShell>
       <DashboardToolbar member={member} unread={unread} />
       <div className="page-shell cr-shell">
-        <ControlRoomHeader name={viewer.name} role={viewer.role} sections={controlRoomSections(viewer.role)} />
+        <ControlRoomHeader name={viewer.name} role={viewer.role} sections={controlRoomSections(viewer.role)} waitingReviews={waitingReviews} />
         <DashboardContent>{children}</DashboardContent>
       </div>
       {modal}

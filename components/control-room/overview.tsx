@@ -67,6 +67,7 @@ function formatCompact(value: number) {
 function accessItems(role: MemberRole): TextKey[] {
   const items: TextKey[] = [];
   if (can(role, "view_messages")) items.push("crAccessMessages");
+  if (can(role, "moderate_reviews")) items.push("crAccessReviews");
   if (can(role, "view_orders")) items.push("crAccessOrders");
   if (can(role, "manage_catalog")) items.push("crAccessCatalog");
   if (can(role, "view_newsletter")) items.push("crAccessNewsletter");

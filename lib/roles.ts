@@ -34,6 +34,8 @@ export const PERMISSIONS = [
   "control_room",      // open the Control Room
   "view_messages",     // read contact form messages and set their status
   "manage_messages",   // delete contact form messages
+  "moderate_reviews",  // read customer reviews and publish or hide them
+  "manage_reviews",    // delete customer reviews
   "view_orders",       // read all orders
   "manage_orders",     // change order status, tracking, and notes
   "view_catalog",      // read products, collections, and discount codes
@@ -42,15 +44,16 @@ export const PERMISSIONS = [
   "manage_newsletter", // export and remove subscribers
   "manage_team",       // change other people's roles
   "manage_content",    // edit and publish website text and journal posts in both languages
+  "manage_accounts",   // see everyone with an account and delete accounts
   "manage_site",       // site-wide settings and developer tools
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 export const ROLE_PERMISSIONS: Record<MemberRole, readonly Permission[]> = {
   web_dev: PERMISSIONS,
-  owner: PERMISSIONS.filter((permission) => permission !== "manage_site"),
-  // Staff see the shop and its orders but only Owner and Web Dev change them.
-  staff: ["control_room", "view_messages", "view_orders", "view_catalog"],
+  owner: PERMISSIONS.filter((permission) => permission !== "manage_site" && permission !== "manage_accounts"),
+  // Staff see the shop and its orders but only Owner and Web Dev change them. Staff may publish or hide reviews.
+  staff: ["control_room", "view_messages", "moderate_reviews", "view_orders", "view_catalog"],
   supporter: [],
 };
 

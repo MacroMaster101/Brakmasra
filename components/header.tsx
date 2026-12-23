@@ -13,7 +13,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { usePathname } from "next/navigation";
+import { usePagePath } from "@/components/content-provider";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useMotionValueEvent, useScroll } from "motion/react";
 import { useCart } from "@/components/cart-provider";
@@ -44,7 +44,7 @@ export function Header({
 }) {
   const [open, setOpen] = useState(false);
   const [dropdown, setDropdown] = useState<string | null>(null);
-  const pathname = usePathname();
+  const pathname = usePagePath();
   const { count } = useCart();
   const { slugs } = useWishlist();
   const { t } = useLanguage();

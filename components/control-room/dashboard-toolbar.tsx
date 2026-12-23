@@ -5,7 +5,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { MemberMenu } from "@/components/member-menu";
 import { useLanguage } from "@/components/language-provider";
-import { usePathname } from "next/navigation";
+import { usePagePath } from "@/components/content-provider";
 import { useDashboardShell } from "@/components/control-room/dashboard-shell";
 import { DashboardSearch } from "@/components/control-room/dashboard-search";
 import { dashboardLabels } from "@/lib/dashboard-navigation";
@@ -14,7 +14,7 @@ import { can } from "@/lib/roles";
 import { DashboardFullscreen, DashboardShortcuts } from "@/components/control-room/dashboard-shortcuts";
 export function DashboardToolbar({ member, unread }: { member: MemberSummary; unread?: number | null }) {
   const { t } = useLanguage();
-  const pathname = usePathname();
+  const pathname = usePagePath();
   const section = pathname.split("/")[2] ?? "overview";
   const { menuButton, ...shell } = useDashboardShell();
   const Collapse = shell.compact ? PanelLeftOpen : PanelLeftClose;

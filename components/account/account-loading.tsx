@@ -7,7 +7,7 @@ export function AccountContentLoading() {
   const { t } = useLanguage();
 
   return (
-    <div className="panel account-panel account-loading" role="status" aria-busy="true" aria-live="polite">
+    <div className="account-section account-loading" role="status" aria-busy="true" aria-live="polite">
       <span className="sr-only">{t.loadingAccount}</span>
       <div aria-hidden="true">
         <span className="loading-block loading-line is-medium" />

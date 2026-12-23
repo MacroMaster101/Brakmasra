@@ -2,6 +2,7 @@
 
 import { messageStatusLabels } from "@/components/control-room/messages";
 import { orderStatusLabels } from "@/components/control-room/orders";
+import { reviewStatusLabels } from "@/components/control-room/reviews";
 import { StatusPill } from "@/components/control-room/shared";
 import { useLanguage } from "@/components/language-provider";
 import { roleLabelKey } from "@/components/role-badge";
@@ -9,13 +10,17 @@ import type { AuditEntry } from "@/lib/control-room";
 import { MESSAGE_STATUSES, type MessageStatus } from "@/lib/control-room-validation";
 import type { TextKey } from "@/lib/i18n";
 import { ORDER_STATUS_VALUES, type OrderStatusValue } from "@/lib/order-status";
+import { REVIEW_STATUSES, type ReviewStatus } from "@/lib/reviews";
 import { parseRole } from "@/lib/roles";
 
 /** Plain-language names for every action the Control Room logs. */
 const auditActions: Record<string, TextKey> = {
   "role.change": "crAuditRoleChange",
+  "account.delete": "crAuditAccountDelete",
   "message.status": "crAuditMessageStatus",
   "message.delete": "crAuditMessageDelete",
+  "review.status": "crAuditReviewStatus",
+  "review.delete": "crAuditReviewDelete",
   "subscriber.delete": "crAuditSubscriberDelete",
   "subscriber.export": "crAuditSubscriberExport",
   "product.create": "crAuditProductCreate",
@@ -59,6 +64,9 @@ function AuditValue({ action, value }: { action: string; value: string | null })
   }
   if (action === "message.status" && (MESSAGE_STATUSES as readonly string[]).includes(value ?? "")) {
     return <>{t[messageStatusLabels[value as MessageStatus]]}</>;
+  }
+  if (action === "review.status" && (REVIEW_STATUSES as readonly string[]).includes(value ?? "")) {
+    return <>{t[reviewStatusLabels[value as ReviewStatus]]}</>;
   }
   if (action === "order.update" && (ORDER_STATUS_VALUES as readonly string[]).includes(value ?? "")) {
     return <>{t[orderStatusLabels[value as OrderStatusValue]]}</>;

@@ -11,7 +11,12 @@ export async function clearAuthCookies() {
   }
 }
 
-export async function createAuthClient() {
+/**
+ * `emailedCode` is for requests answered by a typed 6-digit code. They need no link secret
+ * ("code verifier"), and saving one would make Next.js refresh the page behind the code step.
+ * In a tab opened before a new release that refresh is a full reload, which empties the form.
+ */
+export async function createAuthClient({ emailedCode = false }: { emailedCode?: boolean } = {}) {
   const cookieStore = await cookies();
   const { publishableKey, url } = getAuthEnvironment();
 
@@ -23,6 +28,7 @@ export async function createAuthClient() {
       setAll(cookiesToSet) {
         try {
           cookiesToSet.forEach(({ name, options, value }) => {
+            if (emailedCode && name.endsWith("-code-verifier")) return;
             cookieStore.set(name, value, options);
           });
         } catch {

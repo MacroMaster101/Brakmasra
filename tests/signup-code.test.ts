@@ -67,9 +67,14 @@ describe("sign-up with an address that already has an account", () => {
     expect(mocks.signUp).not.toHaveBeenCalled();
   });
 
-  it("logs a code that Supabase could not send, without the address", async () => {
-    mocks.signUp.mockResolvedValue({ data: {}, error: { code: "unexpected_failure", status: 500 } });
-    expect((await signupAction(idle, signupForm())).status).toBe("success");
+  it.each([
+    ["the mail service fails", { code: "unexpected_failure", status: 500 }],
+    ["the hourly email limit is reached", { code: "over_email_send_rate_limit", status: 429 }],
+    ["the address is refused", { code: "email_address_invalid", status: 400 }],
+  ])("says the code was not sent when %s, and logs it without the address", async (_, error) => {
+    mocks.signUp.mockResolvedValue({ data: { session: null, user: null }, error });
+    const reply = await signupAction(idle, signupForm());
+    expect(reply).toEqual({ status: "error", message: "We couldn't send your code. Wait a minute and try again." });
     const log = JSON.stringify(vi.mocked(console.error).mock.calls);
     expect(log).toContain("signup_code_failed");
     expect(log).not.toContain("member@example.com");

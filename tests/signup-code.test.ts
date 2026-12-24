@@ -1,11 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  signUp: vi.fn(), verifyOtp: vi.fn(), updateUser: vi.fn(), getClaims: vi.fn(), signOut: vi.fn(), grant: vi.fn(), rateLimit: vi.fn(), adminUpdate: vi.fn(), signInWithPassword: vi.fn(), sendEmail: vi.fn(),
-  later: [] as (() => unknown)[],
+  signUp: vi.fn(), verifyOtp: vi.fn(), updateUser: vi.fn(), getClaims: vi.fn(), signOut: vi.fn(), grant: vi.fn(), rateLimit: vi.fn(), adminUpdate: vi.fn(), signInWithPassword: vi.fn(),
 }));
-vi.mock("next/server", () => ({ after: (work: () => unknown) => { mocks.later.push(work); } }));
-vi.mock("@/lib/send-email", () => ({ sendEmail: mocks.sendEmail }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase", () => ({ getSupabaseServerClient: () => ({ auth: { admin: { updateUserById: mocks.adminUpdate } } }) }));
 vi.mock("@/lib/features", () => ({ authEnabled: true, authDemoMode: false }));
@@ -34,7 +31,6 @@ const codeForm = (extra: Record<string, string> = {}) => signupForm({ token: "12
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.later.length = 0;
   mocks.signUp.mockResolvedValue({ data: { session: null }, error: null });
   mocks.verifyOtp.mockResolvedValue({ data: { user: { id: "member-one", email: "member@example.com" } }, error: null });
   mocks.signInWithPassword.mockResolvedValue({ error: null });
@@ -50,32 +46,25 @@ beforeEach(() => {
 describe("sign-up with an address that already has an account", () => {
   const taken = { data: { session: null, user: { id: "hidden", identities: [] } }, error: null };
   const refused = { data: { session: null, user: null }, error: { code: "user_already_exists", status: 422 } };
-  const runLater = () => Promise.all(mocks.later.map((work) => work()));
 
-  it.each([["a stand-in user", taken], ["an error", refused]])("emails the owner how to sign in, only after the usual reply, when Supabase answers with %s", async (_, answer) => {
-    const fresh = await signupAction(idle, signupForm());
-    expect(mocks.later).toHaveLength(0);
+  it.each([["a stand-in user", taken], ["an error", refused]])("says so instead of asking for a code when Supabase answers with %s", async (_, answer) => {
     mocks.signUp.mockResolvedValue(answer);
-    const reply = await signupAction(idle, signupForm());
-    expect({ ...reply, sentAt: 0 }).toEqual({ ...fresh, sentAt: 0 });
-    expect(mocks.sendEmail).not.toHaveBeenCalled();
-    await runLater();
-    expect(mocks.sendEmail).toHaveBeenCalledOnce();
-    expect(mocks.sendEmail.mock.lastCall![0]).toMatchObject({ to: "member@example.com", text: expect.stringContaining("/login") });
+    expect(await signupAction(idle, signupForm())).toEqual({
+      status: "success", existing: true, email: "member@example.com", message: "This email already has an account.",
+    });
   });
 
-  it("stops emailing an address that was tried too often", async () => {
-    mocks.signUp.mockResolvedValue(taken);
-    await signupAction(idle, signupForm());
-    mocks.rateLimit.mockResolvedValue({ allowed: false });
-    await runLater();
-    expect(mocks.sendEmail).not.toHaveBeenCalled();
-  });
-
-  it("sends nothing to a new address", async () => {
+  it("opens the code step for a new address", async () => {
     mocks.signUp.mockResolvedValue({ data: { session: null, user: { id: "new", identities: [{}] } }, error: null });
-    await signupAction(idle, signupForm());
-    expect(mocks.later).toHaveLength(0);
+    const reply = await signupAction(idle, signupForm());
+    expect(reply).toMatchObject({ status: "success", email: "member@example.com", sentAt: expect.any(Number) });
+    expect(reply.existing).toBeUndefined();
+  });
+
+  it("does not look up addresses for someone who tried too often", async () => {
+    mocks.rateLimit.mockResolvedValue({ allowed: false });
+    expect((await signupAction(idle, signupForm())).status).toBe("error");
+    expect(mocks.signUp).not.toHaveBeenCalled();
   });
 
   it("logs a code that Supabase could not send, without the address", async () => {
@@ -88,14 +77,6 @@ describe("sign-up with an address that already has an account", () => {
 });
 
 describe("sign-up code", () => {
-  it("opens the code step with the same reply whether or not the address is taken", async () => {
-    const fresh = await signupAction(idle, signupForm());
-    mocks.signUp.mockResolvedValue({ data: {}, error: { code: "user_already_exists", status: 422 } });
-    const taken = await signupAction(idle, signupForm());
-    expect(fresh).toMatchObject({ status: "success", email: "member@example.com", sentAt: expect.any(Number) });
-    expect({ ...taken, sentAt: 0 }).toEqual({ ...fresh, sentAt: 0 });
-  });
-
   it("replaces any earlier password with the one typed by whoever has the code", async () => {
     await expect(verifySignupCodeAction(idle, codeForm())).rejects.toThrow("REDIRECT:/");
     expect(mocks.verifyOtp).toHaveBeenCalledWith({ email: "member@example.com", token: "123456", type: "signup" });

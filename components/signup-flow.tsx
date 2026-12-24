@@ -26,7 +26,7 @@ export function SignupFlow({ signupAction, verifyAction, google, children }: {
   children: ReactNode;
 }) {
   const { t, lang } = useLanguage();
-  const [sent, setSent] = useState<{ details: FormData; email: string; sentAt: number } | null>(null);
+  const [sent, setSent] = useState<{ details: FormData; email: string; sentAt: number; existing: boolean } | null>(null);
   const [lastAction, setLastAction] = useState<"signup" | "resend" | "verify">("signup");
   const [resendState, resendFormAction, resending] = useActionState(send, initialState);
   const [verifyState, verifyFormAction, verifying] = useActionState(verifyAction, initialState);
@@ -34,7 +34,7 @@ export function SignupFlow({ signupAction, verifyAction, google, children }: {
   async function send(state: AuthActionState, details: FormData) {
     const result = await signupAction(state, details);
     if (result.status === "success" && result.email) {
-      setSent({ details, email: result.email, sentAt: result.sentAt ?? 0 });
+      setSent({ details, email: result.email, sentAt: result.sentAt ?? 0, existing: result.existing ?? false });
     }
     return result;
   }
@@ -55,6 +55,11 @@ export function SignupFlow({ signupAction, verifyAction, google, children }: {
     startTransition(() => resendFormAction(sent.details));
   };
 
+  const differentEmail = (
+    <button className="auth-text-button" type="button" onClick={() => { setSent(null); setLastAction("signup"); }}>
+      {t.resetDifferentEmail}
+    </button>
+  );
   const status = lastAction === "verify" ? verifyState : resendState;
 
   return (
@@ -70,7 +75,24 @@ export function SignupFlow({ signupAction, verifyAction, google, children }: {
         {children}
       </div>
 
-      {sent && (
+      {sent?.existing && (
+        <div className="reset-code-step" role="status">
+          <header className="auth-heading">
+            <h1>{t.signupExistingTitle}</h1>
+            <p>
+              <strong className="reset-code-email">{sent.email}</strong>
+              {t.signupExistingNote}
+            </p>
+          </header>
+          <div className="auth-form">
+            <Link className="button button-primary auth-submit" href="/login">{t.signupSignIn}</Link>
+          </div>
+          <p className="auth-switch"><Link href="/forgot-password">{t.authForgotLink}</Link></p>
+          <div className="reset-code-actions">{differentEmail}</div>
+        </div>
+      )}
+
+      {sent && !sent.existing && (
         <div className="reset-code-step">
           <header className="auth-heading">
             <h1>{t.resetCodeTitle}</h1>
@@ -100,12 +122,9 @@ export function SignupFlow({ signupAction, verifyAction, google, children }: {
             <form onSubmit={resend}>
               <ResendButton key={sent.sentAt} pending={resending} />
             </form>
-            <button className="auth-text-button" type="button" onClick={() => { setSent(null); setLastAction("signup"); }}>
-              {t.resetDifferentEmail}
-            </button>
+            {differentEmail}
           </div>
 
-          {/* Shown to everyone, so it does not reveal which addresses have an account. */}
           <p className="auth-switch">
             {t.signupHaveAccount} <Link href="/login">{t.signupSignIn}</Link>
             {" · "}

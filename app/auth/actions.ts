@@ -4,13 +4,11 @@ import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 import { isAuthWeakPasswordError } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { getAuthCallbackUrl, safeRedirectPath } from "@/lib/auth";
 import { isServiceOutage, isSupabaseUnreachable } from "@/lib/auth-errors";
-import { sendExistingAccountEmail } from "@/lib/existing-account-email";
 import { authDemoMode, authEnabled } from "@/lib/features";
 import { requireNewPassword, succeeded, unusablePassword } from "@/lib/new-password";
 import { parsePhoneInput } from "@/lib/phone-input";
@@ -28,6 +26,8 @@ export type AuthActionState = {
   email?: string;
   /** Password reset and sign-up: changes on every successful send, restarting the resend countdown. */
   sentAt?: number;
+  /** Sign-up: the address already has an account, so no code was sent. */
+  existing?: boolean;
 };
 
 const emailSchema = z.string().trim().email("Enter a valid email address.").max(254);
@@ -229,19 +229,15 @@ export async function signupAction(
     if (error && isSupabaseUnreachable(error)) {
       return { status: "error", message: "Account creation is unavailable right now. Please try again." };
     }
-    // Any other answer gets the generic reply below, so it never reveals an account.
     if (error && isServiceOutage(error)) {
       console.error("Sign-up code could not be sent", { event: "signup_code_failed", code: error.code, status: error.status });
     }
     // For a taken address Supabase sends nothing. Depending on the project's settings it answers with
-    // this error, or with a stand-in user that has no identities. The owner is told by email, after
-    // the reply, so neither its text nor its timing gives it away.
+    // this error, or with a stand-in user that has no identities. Saying so tells anyone who asks that
+    // the address has an account. The owner chose that over a code that never comes; the limits above
+    // keep it from being used to check many addresses.
     if (error ? error.code === "user_already_exists" : data.user?.identities?.length === 0) {
-      const { email } = parsed.data;
-      after(async () => {
-        const { allowed } = await addressRateLimit("signup-existing", 3, 60 * 60_000, email);
-        if (allowed) await sendExistingAccountEmail(email);
-      });
+      return { status: "success", existing: true, email: parsed.data.email, message: "This email already has an account." };
     }
     signedIn = !error && Boolean(data.session);
     if (signedIn) {

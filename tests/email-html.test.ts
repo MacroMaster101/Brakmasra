@@ -1,18 +1,11 @@
 import { readFileSync } from "node:fs";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const send = vi.hoisted(() => vi.fn());
-vi.mock("server-only", () => ({}));
-vi.mock("@/lib/send-email", () => ({ sendEmail: send }));
+import { describe, expect, it } from "vitest";
 
 import { emailHtml } from "@/lib/email-html";
-import { sendExistingAccountEmail } from "@/lib/existing-account-email";
 
-const content = { heading: "Heading", intro: "Intro", sinhala: "සිංහල", note: "Note" };
+const content = { heading: "Heading", intro: "Intro", code: { label: "Code", value: "123456" }, sinhala: "සිංහල", note: "Note" };
 const template = readFileSync("supabase/templates/confirmation.html", "utf8");
 const squash = (html: string) => html.replace(/>\s+</g, "><").replace(/\s+/g, " ").trim();
-
-beforeEach(() => { send.mockReset().mockResolvedValue(true); });
 
 describe("emails the site sends itself", () => {
   it("share the header, footer and dark mode of the Supabase emails", () => {
@@ -25,17 +18,8 @@ describe("emails the site sends itself", () => {
   });
 
   it("escape everything put into them", () => {
-    const html = emailHtml({ ...content, heading: "<script>", button: { label: "Go", url: 'https://a.test/"onload="x' } });
+    const html = emailHtml({ ...content, heading: "<script>", note: '<img src="x">' });
     expect(html).not.toContain("<script>");
-    expect(html).not.toContain('"onload="');
-  });
-
-  it("offer an existing member both sign-in and a password reset", async () => {
-    await sendExistingAccountEmail("member@example.com");
-    const { text, html } = send.mock.lastCall![0];
-    for (const path of ["/login", "/forgot-password"]) {
-      expect(text).toContain(path);
-      expect(html).toContain(`${path}"`);
-    }
+    expect(html).not.toContain('<img src="x">');
   });
 });

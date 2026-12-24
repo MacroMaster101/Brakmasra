@@ -10,8 +10,6 @@ export type EmailContent = {
   heading: string;
   intro: string;
   code?: { label: string; value: string };
-  button?: { label: string; url: string };
-  link?: { before: string; label: string; url: string };
   sinhala: string;
   note: string;
 };
@@ -20,7 +18,7 @@ function escape(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-export function emailHtml({ heading, intro, code, button, link, sinhala, note }: EmailContent) {
+export function emailHtml({ heading, intro, code, sinhala, note }: EmailContent) {
   const table = '<table role="presentation" cellpadding="0" cellspacing="0" border="0"';
   const parts = [
     `<h1 class="em-ink" style="margin:0 0 12px;${FONT}font-size:22px;line-height:1.3;color:#111111;">${escape(heading)}</h1>`,
@@ -29,8 +27,6 @@ export function emailHtml({ heading, intro, code, button, link, sinhala, note }:
 <p class="em-muted" style="margin:0 0 6px;${FONT}font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#888888;">${escape(code.label)}</p>
 <p class="em-ink" style="margin:0;font-family:'Courier New',Courier,monospace;font-size:32px;font-weight:700;letter-spacing:10px;color:#111111;-webkit-user-select:all;user-select:all;">${escape(code.value)}</p>
 </td></tr></table>`,
-    button && `${table} style="margin:8px 0 8px;"><tr><td class="em-btn" style="border-radius:8px;background:#111111;"><a class="em-btn-link" href="${escape(button.url)}" style="display:inline-block;padding:14px 24px;${FONT}font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:8px;">${escape(button.label)}</a></td></tr></table>`,
-    link && `<p class="em-text" style="margin:16px 0 0;${FONT}font-size:15px;line-height:1.6;color:#444444;">${escape(link.before)} <a class="em-ink" href="${escape(link.url)}" style="color:#111111;">${escape(link.label)}</a></p>`,
     `<p class="em-text" style="margin:16px 0 0;${SINHALA}font-size:14px;line-height:1.8;color:#444444;">${escape(sinhala)}</p>`,
     `<p class="em-muted" style="margin:20px 0 0;${FONT}font-size:13px;line-height:1.7;color:#888888;">${escape(note)}</p>`,
   ].filter(Boolean);

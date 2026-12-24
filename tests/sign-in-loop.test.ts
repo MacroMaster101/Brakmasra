@@ -6,7 +6,7 @@ describe("sign-in pages", () => {
   // alone, a deleted or signed-out account would bounce between them forever.
   it.each(["app/login/page.tsx", "app/signup/page.tsx"])("%s asks Supabase before sending anyone on", (file) => {
     const source = readFileSync(file, "utf8");
-    expect(source).toContain("if (await getCurrentMember()) redirect(");
+    expect(source).toMatch(/if \((!signOutFailed && )?await getCurrentMember\(\)\) redirect\(/);
     expect(source).not.toContain("getClaims");
   });
 });

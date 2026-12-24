@@ -63,3 +63,16 @@ export function cartSubtotal(lines: CartLine[]) {
 export function formatMoney(amount: number, currency = "LKR") {
   return new Intl.NumberFormat("en-LK", { style: "currency", currency }).format(amount / 100);
 }
+
+/** The cart after buying `bought`: anything added since the payment began stays. */
+export function withoutPurchased(lines: CartLine[], bought: Pick<CartLine, "productId" | "size" | "color" | "quantity">[]) {
+  const keyOf = (line: Pick<CartLine, "productId" | "size" | "color">) => JSON.stringify([line.productId, line.size, line.color]);
+  const paid = new Map<string, number>();
+  for (const line of bought) paid.set(keyOf(line), (paid.get(keyOf(line)) ?? 0) + line.quantity);
+  return lines.flatMap((line) => {
+    const key = keyOf(line);
+    const taken = Math.min(line.quantity, paid.get(key) ?? 0);
+    paid.set(key, (paid.get(key) ?? 0) - taken);
+    return taken === line.quantity ? [] : [{ ...line, quantity: line.quantity - taken }];
+  });
+}

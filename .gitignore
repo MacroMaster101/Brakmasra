@@ -53,6 +53,9 @@ graphify-out/
 .crush/
 .github/chatmodes/
 memory-bank/
+# Private reviews belong in .agents/security/. These catch any saved in docs/ by mistake.
+docs/security-code-review-*.md
+docs/project-review-*.md
 # Local AI generation prompts, QA reports and browser preview screenshots.
 # Website source, public image assets and project documentation stay versioned.
 /design/

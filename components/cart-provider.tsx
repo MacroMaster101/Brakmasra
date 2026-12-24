@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { cartCount, cartKey, parseStoredCart, type CartLine } from "@/lib/cart";
+import { cartCount, cartKey, parseStoredCart, withoutPurchased, type CartLine } from "@/lib/cart";
 
 type CartContextValue = {
   lines: CartLine[];
@@ -10,7 +10,8 @@ type CartContextValue = {
   add: (line: CartLine) => void;
   update: (index: number, quantity: number) => void;
   remove: (index: number) => void;
-  clear: () => void;
+  /** Takes out what was paid for and keeps anything added since. */
+  removePurchased: (bought: Parameters<typeof withoutPurchased>[1]) => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -64,7 +65,7 @@ export function CartProvider({ children, prices = [] }: { children: ReactNode; p
     }),
     update: (index, quantity) => setLines((current) => current.map((line, itemIndex) => itemIndex === index ? { ...line, quantity: Math.max(1, Math.min(10, quantity)) } : line)),
     remove: (index) => setLines((current) => current.filter((_, itemIndex) => itemIndex !== index)),
-    clear: () => setLines([]),
+    removePurchased: (bought) => setLines((current) => withoutPurchased(current, bought)),
   }), [hydrated, lines, liveLines]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

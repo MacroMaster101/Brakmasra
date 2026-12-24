@@ -11,7 +11,8 @@ vi.mock("@/lib/checkout-quote-server", () => ({ quoteCheckout: mocks.quote }));
 import { POST as checkout } from "@/app/api/checkout/route";
 import { POST as newsletter } from "@/app/api/newsletter/route";
 import { POST as webhook } from "@/app/api/webhooks/stripe/route";
-import { checkoutAttempt, currentAttempt, forgetAttempt } from "@/lib/checkout-attempt";
+import { withoutPurchased } from "@/lib/cart";
+import { attemptBody, checkoutAttempt, currentAttempt, forgetAttempt, readAttempt, rememberOrder } from "@/lib/checkout-attempt";
 import { nextOrderStatuses } from "@/lib/order-status";
 import { parseShippingCountries, parseShippingFee, paymentSettings } from "@/lib/payment-settings";
 import { rateLimit } from "@/lib/rate-limit";
@@ -152,6 +153,33 @@ describe("payments", () => {
     expect(checkoutAttempt("cart B", true, store)).toMatchObject({ replaces: changed.key });
     forgetAttempt(store);
     expect(currentAttempt(store)).toBeNull();
+  });
+
+  it("remember their own order, cart and email, and lose the order when the cart changes", () => {
+    const saved = new Map<string, string>();
+    const store = { getItem: (key: string) => saved.get(key) ?? null, setItem: (key: string, value: string) => void saved.set(key, value), removeItem: (key: string) => void saved.delete(key) };
+    const cart = { currency: "LKR", lines: [{ productId: "a", size: "M", color: "Black", quantity: 1 }] };
+    const first = checkoutAttempt(attemptBody(cart, "buyer@example.com"), false, store);
+    rememberOrder("another-key", "BRK-OTHER", store);
+    expect(currentAttempt(store)?.order).toBeUndefined();
+    rememberOrder(first.key, "BRK-1", store);
+    expect(currentAttempt(store)?.order).toBe("BRK-1");
+    expect(readAttempt(currentAttempt(store))).toEqual({ cart, email: "buyer@example.com" });
+    checkoutAttempt(attemptBody({ ...cart, currency: "USD" }, "buyer@example.com"), false, store);
+    expect(currentAttempt(store)?.order).toBeUndefined();
+    expect(readAttempt({ key: "k", body: "cart A" })).toBeNull();
+  });
+
+  it("take only what was paid for out of the cart", () => {
+    const line = (productId: string, quantity: number, size = "M") => ({ productId, quantity, size, color: "Black" }) as Parameters<typeof withoutPurchased>[0][number];
+    expect(withoutPurchased([line("a", 3), line("a", 1, "L"), line("b", 1)], [line("a", 2), line("b", 1)])).toEqual([line("a", 1), line("a", 1, "L")]);
+    expect(withoutPurchased([line("a", 1)], [line("a", 5)])).toEqual([]);
+    expect(withoutPurchased([line("new", 1)], [line("a", 1)])).toEqual([line("new", 1)]);
+  });
+
+  it("can't be sent while their stock is missing", () => {
+    expect(nextOrderStatuses("paid", true, true)).toEqual(["paid"]);
+    expect(nextOrderStatuses("paid", false, true)).toEqual(["paid", "refunded"]);
   });
 
   it("decide the status of online orders, not staff", () => {

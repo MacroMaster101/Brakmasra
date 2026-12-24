@@ -1,10 +1,27 @@
 # BRAKMASRA weekly project plan
 
+> **Status on 24 December 2026.** The six weeks below have passed. The plan is kept as a record, and its launch gate still applies: the live store is browse-only, with member sign-in open.
+>
+> **Now in the code:**
+>
+> - Stripe checkout with server-side prices, stock reservations, signed webhooks, retries and refund updates
+> - A daily check for payments whose messages were missed
+> - Members' own order history, order tracking and fulfilment steps for staff
+> - Customer reviews, seasonal events and WhatsApp ordering
+> - Database tests against a private local copy
+>
+> **Still to do before selling:**
+>
+> - Set up Stripe and delivery settings in production, then test a purchase, a cancellation and a refund
+> - Order confirmation and shipping emails
+> - Discount codes at checkout
+> - The owner decisions, backup and restore test, pilot and approvals in the launch gate below
+
 Prepared 16 October 2026. Dates use Asia/Colombo time.
 
 This is a proposed six-week delivery plan starting Monday 19 October. Dates are targets, dependent on access, merchant approval, business decisions, and testing. A missed launch gate moves the release date; it does not reduce the checks. No deployment, external account change, payment, or scheduled automation is authorized by this document.
 
-## Starting position
+## Starting position (16 October 2026)
 
 Based on the current repository and the local verification report:
 

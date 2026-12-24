@@ -68,6 +68,11 @@ export function stockField(size: string, color: string) {
   return `stock:${size}|${color}`;
 }
 
+/** The form field that holds the count one saved option had when the form was opened. */
+export function seenStockField(size: string, color: string) {
+  return `seen:${size}|${color}`;
+}
+
 /** Every size and colour pairing; a missing axis counts as one blank option. */
 export function variantCombos(sizes: string[], colors: string[]) {
   const sizeAxis = sizes.length ? sizes : [""];
@@ -118,7 +123,25 @@ const productFields = z
     colors: z.string().max(600, invalid).transform(parseList)
       .refine((items) => items.length <= MAX_COLORS && items.every((item) => item.length <= 40), "Use up to 12 colours, each under 40 characters."),
     stock: z.record(z.string(), z.coerce.number({ message: invalid }).int(invalid).min(0, invalid).max(MAX_STOCK, invalid)),
+    seen: z.record(z.string(), z.coerce.number({ message: invalid }).int(invalid).min(0, invalid)).default({}),
   });
+
+/**
+ * The options to save, each with the count it had when the form was opened, so
+ * the database can tell an edit from an old number. Options taken off the
+ * product are named too; one that is missing was added by someone else.
+ */
+function stockVariants({ sizes, colors, stock, seen }: { sizes: string[]; colors: string[]; stock: Record<string, number>; seen: Record<string, number> }) {
+  const variants = variantCombos(sizes, colors).map(({ size, color }) => ({
+    size,
+    color,
+    inventory: stock[stockField(size, color)] ?? 0,
+    expected: seen[seenStockField(size, color)] ?? null,
+  }));
+  const kept = new Set(variants.map(({ size, color }) => seenStockField(size, color)));
+  const removed = Object.keys(seen).filter((field) => !kept.has(field)).map((field) => ({ removed: field.slice("seen:".length) }));
+  return [...variants, ...removed];
+}
 
 function normalizePricing<T extends { price: number; alternatePrice: number | null; discountKind: string; discountValue: string }>(product: T, context: z.RefinementCtx): Omit<T, "discountValue"> & { discountValue: number } {
   if (product.alternatePrice !== null && product.price <= 0) context.addIssue({ code: "custom", path: ["price"], message: "Enter a regular price greater than zero before setting a custom currency price." });
@@ -143,16 +166,13 @@ export const productSectionSchemas = {
   pricing: productFields.pick({ price: true, currency: true, alternatePrice: true, discountKind: true, discountValue: true }).transform(normalizePricing),
   details: productFields.pick({ description: true, fabric: true, care: true }),
   sinhala: productFields.pick({ siDescription: true, siFabric: true, siCare: true }),
-  stock: productFields.pick({ sizes: true, colors: true, stock: true }).transform(product => ({ variants: variantCombos(product.sizes, product.colors).map(combo => ({ ...combo, inventory: product.stock[stockField(combo.size, combo.color)] ?? 0 })) })),
+  stock: productFields.pick({ sizes: true, colors: true, stock: true, seen: true }).transform(product => ({ variants: stockVariants(product) })),
 };
 
 export const productSchema = productFields
   .transform((product, context) => ({
     ...normalizePricing(product, context),
-    variants: variantCombos(product.sizes, product.colors).map((combo) => ({
-      ...combo,
-      inventory: product.stock[stockField(combo.size, combo.color)] ?? 0,
-    })),
+    variants: stockVariants(product),
   }));
 export type ProductInput = z.output<typeof productSchema>;
 
@@ -163,8 +183,10 @@ export function productFormValues(formData: FormData) {
     return typeof value === "string" ? value : "";
   };
   const stock: Record<string, string> = {};
+  const seen: Record<string, string> = {};
   for (const [key, value] of formData.entries()) {
     if (key.startsWith("stock:") && typeof value === "string") stock[key] = value || "0";
+    if (key.startsWith("seen:") && typeof value === "string") seen[key] = value;
   }
   return {
     name: text("name"),
@@ -189,6 +211,7 @@ export function productFormValues(formData: FormData) {
     sizes: text("sizes"),
     colors: text("colors"),
     stock,
+    seen,
   };
 }
 
@@ -271,6 +294,13 @@ export const orderUpdateSchema = z.object({
   trackingNumber: optionalText(100),
   adminNote: optionalText(1000),
 });
+
+export const orderStockSchema = z.object({
+  publicId: z.string().trim().min(1, invalid).max(64, invalid),
+  revision: z.string().datetime({ offset: true, message: invalid }),
+  method: z.enum(["reallocate", "manual"], { message: invalid }),
+  note: optionalText(500),
+}).refine(({ method, note }) => method !== "manual" || note, { message: "Write how this order will be sent without stock.", path: ["note"] });
 
 export const idSchema = z.object({ id: z.string().uuid(invalid) });
 

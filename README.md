@@ -17,18 +17,21 @@
 
 Welcome to the **BRAKMASRA** source repository! 🚀 This is a high-performance, dark-luxury e-commerce platform built natively on Next.js 16.
 
-> 🔒 **Public Launch State**: The site is currently configured in a safe launch mode (`BRAKMASRA_LAUNCH_MODE=on`). Visitors can browse the upcoming collection, but member access, cart, checkout, and purchasing are locked behind branded "coming soon" gates. The fully completed authentication and commerce foundations remain safely behind feature flags until you are ready to drop!
+> 🔒 **Public Launch State** (December 2026): Visitors can browse the collection and members can sign in. Cart, checkout and purchasing stay behind branded "coming soon" gates while `BRAKMASRA_LAUNCH_MODE=on`.
 
 ---
 
 ## ✨ Features Included
 
-- 📱 **Fully Responsive:** Beautifully crafted pages for Home, Shop, Product, About, Contact, Account, Cart, Checkout, Auth, and Admin.
+- 📱 **Fully Responsive:** Beautifully crafted pages for Home, Shop, Product, Wishlist, Journal, About, Contact, Account, Cart, Checkout, sign-in and the Control Room.
 - 🚧 **Launch Gates:** Polished "coming soon" overlays for unfinished purchasing journeys to build hype safely.
-- 🗄️ **Secure Data:** Supabase PostgreSQL schema & Drizzle migrations, fortified with Row-Level Security (RLS).
+- 🗄️ **Secure Data:** Supabase PostgreSQL with versioned SQL migrations and a typed Drizzle schema, fortified with Row-Level Security (RLS).
 - 🛡️ **Hardened APIs:** Server-validated endpoints with Zod, honeypots, strict origin checks, and robust rate limiting.
-- 🔐 **Authentication Ready:** Complete Supabase Email/Password and Google OAuth foundations (currently disabled for safety).
-- 🛒 **Commerce Core:** Local cart state and a guarded checkout adapter boundary.
+- 🔐 **Member Accounts:** Supabase email/password and Google sign-in, emailed codes for sign-up and password recovery, profiles, order history and account deletion. `BRAKMASRA_AUTH_MODE` opens it separately from the store.
+- 🛒 **Commerce:** Stripe Checkout with prices and stock checked on the server, stock reservations, signed webhooks and a daily payment check. It stays closed until Stripe and delivery are set up; until then a WhatsApp number can take orders instead.
+- 🧰 **Control Room:** Products, stock, photos, collections, discounts, orders, reviews, messages, subscribers, team roles, site content and seasonal events, with an activity log.
+- ⭐ **Customer Reviews:** Shop and product reviews that staff approve before they appear.
+- 🌏 **Two Languages, Two Currencies:** English and Sinhala, LKR and USD.
 - ♿ **Accessibility & SEO:** Content Security Policy (CSP), security headers, accessible focus states, reduced-motion support, sitemap, robots.txt, and dynamic social cards.
 - ⚡ **Sleek UX:** Silky smooth route loading states and an immersive first-visit loader.
 
@@ -49,6 +52,10 @@ copy .env.example .env
 npm run dev
 ```
 
+🌐 Open [http://localhost:3000](http://localhost:3000) and enjoy the vibes.
+
+> ⚠️ `npm run dev` uses whichever database your `.env` points at. To test safely, use the local one below.
+
 ### Local test database
 
 A private copy for testing, separate from the live one. It needs Docker Desktop and the Supabase CLI.
@@ -61,8 +68,6 @@ npm run db:local:reset   # Wipe it and load the test data again
 npm run db:local:stop    # Stop it, keeping its data
 ```
 
-🌐 Open [http://localhost:3000](http://localhost:3000) and enjoy the vibes.
-
 ---
 
 ## 🚦 Launch Gate System
@@ -71,11 +76,13 @@ Your production environment comes with a built-in safety net:
 
 ```env
 BRAKMASRA_LAUNCH_MODE=on
+BRAKMASRA_AUTH_MODE=
 AUTH_DEMO_MODE=
 ```
 
-- **`BRAKMASRA_LAUNCH_MODE=on`**: Enables the public "coming-soon" release. It is a server-only fail-safe that blocks access to authentication, cart, checkout, and purchasing.
-- **`BRAKMASRA_LAUNCH_MODE=off`**: Opens the implemented account, cart and checkout screens. Checkout stays closed until every Stripe and delivery value in `.env.example` is set.
+- **`BRAKMASRA_LAUNCH_MODE=on`**: The public "coming soon" release. This server-only fail-safe closes cart, checkout and purchasing. A missing value also counts as on.
+- **`BRAKMASRA_LAUNCH_MODE=off`**: Opens the cart and checkout screens. Card payment stays closed until every Stripe and delivery value in `.env.example` is set.
+- **`BRAKMASRA_AUTH_MODE`**: `on` opens member sign-in even in launch mode, `off` keeps it closed, and empty follows the launch mode. It also needs the Supabase URL and publishable key.
 - **`AUTH_DEMO_MODE=on`**: For local testing only! With launch mode off, it creates a fake member session without hitting Supabase. (Automatically disabled in production).
 
 ---
@@ -87,8 +94,14 @@ Check `.env.example` to see exactly what you need. **Never commit your `.env` fi
 🔑 **Required for Production:**
 - `NEXT_PUBLIC_SITE_URL`: Your exact domain (e.g., `https://brakmasra.com`)
 - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`
-- `DATABASE_URL`: Server-only PostgreSQL pooler URL for Drizzle
-- `BRAKMASRA_LAUNCH_MODE`: Controls the launch gate.
+- `RECOVERY_SIGNING_SECRET`: Signs password-recovery and account-deletion codes (32+ random characters)
+- `CRON_SECRET`: Protects the daily maintenance job
+- `BRAKMASRA_LAUNCH_MODE` and `BRAKMASRA_AUTH_MODE`: Control the launch gates
+
+🔧 **Needed for some features:**
+- `EMAIL_PROVIDER_API_KEY`, `EMAIL_FROM`: Contact alerts and account-deletion codes, sent through Resend
+- `STRIPE_*`, `STORE_SHIPPING_*`: Card payments
+- `DATABASE_URL`: Database tools such as `npm run db:studio`; the website itself uses the Supabase keys
 
 > ⚠️ **SECURITY WARNING:** Never expose database URLs, Supabase secret keys, Stripe secrets, or email credentials through a `NEXT_PUBLIC_` variable!
 
@@ -96,15 +109,16 @@ Check `.env.example` to see exactly what you need. **Never commit your `.env` fi
 
 ## 🗃️ Database (Supabase + Drizzle)
 
-The Supabase CLI manages migration history in `supabase/migrations/`. 
+The Supabase CLI manages migration history in `supabase/migrations/`. The older files in `db/migrations/` are kept for reference only; add new migrations to `supabase/migrations/`.
 
 ```bash
-# Link your project & push migrations
+# Link your project, see what is waiting, then apply it
 supabase link --project-ref YOUR_PROJECT_REF
+supabase migration list
 supabase db push
 ```
 
-We use **Drizzle ORM** for incredible type-safe schema tooling (`db/schema.ts`). Need to view the DB locally? Just run:
+We use **Drizzle ORM** for incredible type-safe schema tooling (`db/schema.ts`). To browse the database that `DATABASE_URL` points at, run:
 ```bash
 npm run db:studio
 ```
@@ -118,12 +132,14 @@ Before going live on **Vercel**, ensure you have:
 2. [ ] Keep `BRAKMASRA_LAUNCH_MODE=on` until payments, stock, and policies are ready.
 3. [ ] Add server-only Supabase secrets in Vercel, never in GitHub source. Set `BRAKMASRA_AUTH_MODE=on` only when member sign-in is ready.
 4. [ ] Apply the Supabase migrations **before** deploying the code that uses them, then verify RLS, email templates, and exact allowed callback URLs in the production project.
-5. [ ] Paste `supabase/templates/confirmation.html` into Supabase (Authentication > Emails > Confirm sign up) in the same release as the code, then verify the six-digit sign-up code and the six-digit password-recovery flow. Recovery grants require a dedicated `RECOVERY_SIGNING_SECRET` (32+ random characters); there is no fallback to the Supabase secret.
+5. [ ] Paste `supabase/templates/confirmation.html` into Supabase (Authentication > Emails > Confirm sign up) in the same release as the code, then verify the six-digit sign-up code and the six-digit password-recovery flow. Recovery grants require a dedicated `RECOVERY_SIGNING_SECRET` (32+ random characters); there is no fallback to the Supabase secret. Members who only use Google confirm deleting their account with an emailed code, which needs that secret plus `EMAIL_PROVIDER_API_KEY` and `EMAIL_FROM`; without them, deletion stays closed for those members.
 6. [ ] For payments, add a Stripe webhook to `https://YOUR_DOMAIN/api/webhooks/stripe` with the events listed in `.env.example`, then make a test-mode purchase, a cancelled one and a refund before using live keys.
 7. [ ] Visitor rate limits need the real client address. Vercel is detected automatically; elsewhere set `TRUSTED_PROXY_PROVIDER`. Add a Vercel Firewall rate-limit rule for `/api/*` as a second layer.
 8. [ ] Verify production routes, security headers, and access controls after deployment.
+9. [ ] Require both CI jobs, "Lint, typecheck, test and build" and "Database tests", in the main branch ruleset.
+10. [ ] Watch the daily maintenance job. It answers 503 while any overdue payment could not be checked, and the log says how many and how old.
 
-These are deployment checks to perform, not a claim that the remote project has already been configured. See the [security review](docs/security-review-2026-10-15.md) for local checks and outstanding development-tool advisories.
+These are deployment checks to perform, not a claim that the remote project has already been configured. See the [security review](docs/security-review-2026-10-15.md) for the October 2026 checks. Report security problems as described in [SECURITY.md](SECURITY.md).
 
 ---
 
@@ -135,9 +151,12 @@ Run this command suite before committing to ensure pristine code quality:
 npm run lint       # ESLint check
 npm run typecheck  # TypeScript validation
 npm test           # Vitest unit tests
+npm run test:db    # Database tests (needs Docker)
 npm run build      # Next.js production build
 npm audit --omit=dev --audit-level=high  # Production dependency security gate
 ```
+
+CI runs the same checks on every pull request. Work goes from a feature branch into `dev`, then from `dev` into `main`; pull requests into `main` from any other branch are refused.
 
 ---
 

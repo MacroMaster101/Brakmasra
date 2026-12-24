@@ -81,8 +81,8 @@ describe("store form rules", () => {
     expect(parsed.data.care).toEqual(["Spot clean", "Air dry"]);
     expect(parsed.data.siDescription).toBeNull();
     expect(parsed.data.variants).toEqual([
-      { size: "S", color: "Black", inventory: 3 },
-      { size: "M", color: "Black", inventory: 0 },
+      { size: "S", color: "Black", inventory: 3, expected: null },
+      { size: "M", color: "Black", inventory: 0, expected: null },
     ]);
   });
 

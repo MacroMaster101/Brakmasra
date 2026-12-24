@@ -24,6 +24,7 @@ import {
   imageAltSchema,
   imageMoveSchema,
   MAX_PRODUCT_IMAGES,
+  orderStockSchema,
   orderUpdateSchema,
   productFormValues,
   productSchema,
@@ -44,6 +45,8 @@ const demoSaved: ControlRoomActionState = { status: "success", message: "Preview
 const tooManyAttempts: ControlRoomActionState = { status: "error", message: "Too many attempts. Wait a few minutes and try again." };
 const notConfigured: ControlRoomActionState = { status: "error", message: "Control Room data is not connected yet." };
 const notSaved: ControlRoomActionState = { status: "error", message: "The changes could not be saved. Please try again." };
+
+const stockChanged: ControlRoomActionState = { status: "error", message: "Stock changed while you were editing. The latest counts are shown; check them and save again." };
 
 const PHOTO_SIZE = 1600;
 
@@ -74,6 +77,11 @@ async function change(viewer: Member, action: string, entityType: string, entity
 /** Postgres unique-violation code, as Supabase reports it. */
 function isDuplicate(error: { code?: string } | null) {
   return error?.code === "23505";
+}
+
+/** The count moved, or an option was added or removed, after the form was opened. */
+function isStockConflict(error: { code?: string } | null) {
+  return error?.code === "P0001";
 }
 
 /** Shop pages read the cached catalog; expire it after every product change. */
@@ -162,12 +170,15 @@ export async function saveProductAction(
     input.slug = saved.slug;
     if (isDuplicate(result.error)) return { status: "error", message: "Another product already uses that web address." };
     if (result.error?.code === "P0002") return { status: "error", message: "That product no longer exists." };
+    if (isStockConflict(result.error)) return stockChanged;
     if (result.error) return refused(result.error, notSaved);
     if (!result.data) return notSaved;
     productId = String(result.data);
     note({ entityId: productId, metadata: { slug: input.slug } });
     return { status: "success", message: "Product saved." };
   });
+  // The page reloads with the current counts, so the form can show them.
+  if (outcome === stockChanged) revalidatePath("/admin/products", "layout");
   if (outcome.status !== "success") return outcome;
   refreshStore();
   revalidatePath("/admin/products");
@@ -199,9 +210,12 @@ export async function saveProductSectionAction(_state: ControlRoomActionState, f
       : await checked.supabase.rpc("admin_save_product_section", { p_id: id.data.id, p_section: section, p_patch: patch });
     if (isDuplicate(result.error)) return { status: "error", message: "Another product already uses that web address." };
     if (result.error?.code === "P0002") return { status: "error", message: "That product no longer exists." };
+    if (isStockConflict(result.error)) return stockChanged;
     if (result.error) return refused(result.error, notSaved);
     return result.data ? { status: "success", message: "Section saved. Other sections are unchanged." } : notSaved;
   });
+  // The page reloads with the current counts, so the form can show them.
+  if (outcome === stockChanged) revalidatePath("/admin/products", "layout");
   if (outcome.status !== "success") return outcome;
   refreshStore();
   revalidatePath("/admin/products");
@@ -253,10 +267,12 @@ export async function deleteProductAction(
       if (count) return { status: "error", message: "This product has orders, so it can't be deleted. Archive it instead." };
     }
 
-    const { data: photos } = await supabase.storage.from(PRODUCT_IMAGE_BUCKET).list(productId, { limit: 100 });
+    // Without this list the files would lose their only link to the product.
+    const { data: photos, error: photoError } = await supabase.storage.from(PRODUCT_IMAGE_BUCKET).list(productId, { limit: 100 });
+    if (photoError || !photos) return { status: "error", message: "The product's photos could not be checked, so nothing was deleted. Please try again." };
     const { error } = await supabase.from("products").delete().eq("id", productId);
     if (error) return refused(error, notSaved);
-    await deleteStoredFiles(supabase, PRODUCT_IMAGE_BUCKET, (photos ?? []).map((photo) => `${productId}/${photo.name}`));
+    await deleteStoredFiles(supabase, PRODUCT_IMAGE_BUCKET, photos.map((photo) => `${productId}/${photo.name}`));
     return { status: "success", message: "Product deleted." };
   });
   if (outcome.status !== "success") return outcome;
@@ -675,10 +691,57 @@ export async function updateOrderAction(
   if (result === "missing") return { status: "error", message: "That order no longer exists." };
   if (result === "stale") return { status: "error", message: "This order changed since you opened it. Reload the page, then make your change again." };
   if (result === "not_allowed") return { status: "error", message: "An order can't move to that status from here." };
+  if (result === "unresolved") return { status: "error", message: "Settle the missing stock before marking this order as sent." };
   if (result !== "updated") return notSaved;
 
   revalidatePath("/admin/orders");
   revalidatePath(`/admin/orders/${encodeURIComponent(input.publicId)}`);
   revalidatePath("/account/orders");
   return { status: "success", message: "Order updated." };
+}
+
+/** Settles an order that was paid after its stock was sold: takes it from stock, or records why it can be sent anyway. */
+export async function resolveOrderStockAction(
+  _previousState: ControlRoomActionState,
+  formData: FormData,
+): Promise<ControlRoomActionState> {
+  const checked = await guard("manage_orders", "order-update");
+  if ("error" in checked) return checked.error;
+  const { viewer, supabase } = checked;
+
+  const parsed = orderStockSchema.safeParse({
+    publicId: formText(formData.get("publicId")),
+    revision: formText(formData.get("revision")),
+    method: formText(formData.get("method")),
+    note: formText(formData.get("note")),
+  });
+  if (!parsed.success) return { status: "error", message: firstIssue(parsed) };
+  const input = parsed.data;
+
+  let result: unknown;
+  try {
+    const { data, error } = await supabase.rpc("admin_resolve_order_stock", {
+      p_actor_id: viewer.id,
+      p_actor_email: viewer.email,
+      p_public_id: input.publicId,
+      p_revision: input.revision,
+      p_method: input.method,
+      p_note: input.note,
+    });
+    if (error) return notSaved;
+    result = data;
+  } catch {
+    return notSaved;
+  }
+  if (result === "missing") return { status: "error", message: "That order no longer exists." };
+  if (result === "stale") return { status: "error", message: "This order changed since you opened it. Reload the page, then make your change again." };
+  if (result === "not_allowed") return { status: "error", message: "This order has no missing stock to settle." };
+  if (result === "note_required") return { status: "error", message: "Write how this order will be sent without stock." };
+  if (result === "out_of_stock") return { status: "error", message: "There isn't enough stock for this order yet. Add stock first." };
+  if (result !== "resolved") return notSaved;
+
+  if (input.method === "reallocate") refreshStore();
+  revalidatePath("/admin/orders");
+  revalidatePath(`/admin/orders/${encodeURIComponent(input.publicId)}`);
+  return { status: "success", message: "Missing stock settled. This order can now be sent." };
 }

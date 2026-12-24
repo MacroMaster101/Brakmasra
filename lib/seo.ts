@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { site } from "@/data/site";
 import { getSiteUrl } from "@/lib/auth";
 
-export const defaultTitle = `${site.name} | ${site.tagline}`;
+export const defaultTitle = `${site.name} ${site.tagline} | Graphic T-Shirts, Sri Lanka`;
+// Google reads "brakmasra" as a misspelling of "brahmastra", so spell the name out as people type it.
+const alternateNames = ["Brakmasra", "brakmasra.com"];
 export const logoPath = "/images/logo.png";
 const defaultImages = ["/opengraph-image"];
 
@@ -37,6 +39,7 @@ export function homeJsonLd(sameAs: string[]) {
         "@type": "Organization",
         "@id": `${url}/#organization`,
         name: site.name,
+        alternateName: alternateNames,
         url,
         logo: `${url}${logoPath}`,
         description: site.description,
@@ -48,6 +51,7 @@ export function homeJsonLd(sameAs: string[]) {
         "@type": "WebSite",
         "@id": `${url}/#website`,
         name: site.name,
+        alternateName: alternateNames,
         url,
         inLanguage: ["en", "si"],
         publisher: { "@id": `${url}/#organization` },

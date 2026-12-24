@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { HomeView } from "@/components/home-view";
 import { ItemReviews, ReviewsSection } from "@/components/reviews-section";
-import { socialLinks } from "@/data/site";
+import { officialProfiles } from "@/data/site";
 import { homeProducts } from "@/lib/catalog";
 import { withDrawings } from "@/lib/avatar";
 import { authEnabled, commerceEnabled } from "@/lib/features";
@@ -22,7 +22,7 @@ export default async function Home() {
   const own = member && shopReviews ? await getOwnReview(null, member.id) : null;
   const shopItems = withDrawings(shopReviews?.items ?? []);
   const nonce = requestHeaders.get("x-nonce") ?? undefined;
-  const jsonLd = homeJsonLd(socialLinks.map((link) => link.href));
+  const jsonLd = homeJsonLd(officialProfiles);
 
   return (
     <>

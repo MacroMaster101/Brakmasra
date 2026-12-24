@@ -70,6 +70,9 @@ describe("email templates", () => {
   it.each(["recovery", "confirmation", "magic_link"])("sends %s as a code matching the code form, never a link", (name) => {
     const html = sections.find((section) => section.name === name)!.html;
     expect(html).toContain("{{ .Token }}");
+    // A plain sentence and the subject let mail apps and notifications show the code.
+    expect(html).toMatch(/Your BRAKMASRA [a-z -]+ code is \{\{ \.Token \}\}\./);
+    expect(config).toMatch(new RegExp(`\\[auth\\.email\\.template\\.${name}\\]\\s+subject = "\\{\\{ \\.Token \\}\\} is your BRAKMASRA [a-z -]+ code"`));
     expect(html).not.toMatch(/TokenHash|RedirectTo|ConfirmationURL|\/auth\/confirm/);
     expect(config).toMatch(new RegExp(`\\[auth\\.email\\][^[]*otp_length = ${RESET_CODE_LENGTH}\\b`));
   });

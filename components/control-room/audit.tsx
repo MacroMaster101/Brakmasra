@@ -38,6 +38,7 @@ const auditActions: Record<string, TextKey> = {
   "discount.update": "crAuditDiscountUpdate",
   "discount.delete": "crAuditDiscountDelete",
   "order.update": "crAuditOrderUpdate",
+  "order.stock.resolve": "crAuditOrderStock",
   "content.draft": "crAuditContentDraft",
   "content.publish": "crAuditContentPublish",
   "content.unpublish": "crAuditContentUnpublish",

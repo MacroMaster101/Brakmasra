@@ -1,8 +1,13 @@
-import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const session = vi.hoisted(() => ({ member: null as null | { id: string; email: string; role: string | null; hasPassword: boolean } }));
+const jar = vi.hoisted(() => new Map<string, string>());
+const sendEmail = vi.hoisted(() => vi.fn(async (email: { to: string; text: string }) => Boolean(email)));
+vi.mock("@/lib/send-email", () => ({ sendEmail }));
 const redirected = vi.hoisted(() => vi.fn((to: string) => { throw new Error(`redirect ${to}`); }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ getAll: () => [], get: () => undefined, set: () => {}, delete: () => {} }) }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({
+  getAll: () => [], get: (name: string) => (jar.get(name) ? { value: jar.get(name) } : undefined), set: (name: string, value: string) => void jar.set(name, value), delete: (name: string) => void jar.delete(name),
+}) }));
 vi.mock("next/navigation", async (load) => ({ ...(await load<object>()), redirect: redirected }));
 vi.mock("@/lib/features", async (load) => ({ ...(await load<object>()), authEnabled: true, authDemoMode: false }));
 vi.mock("@/lib/member", async (load) => ({ ...(await load<object>()), getCurrentMember: async () => session.member }));
@@ -22,7 +27,9 @@ async function signIn(role: string | null, hasPassword = false) {
 }
 const exists = async (id: string) => (await sql`SELECT 1 FROM auth.users WHERE id = ${id}`).length === 1;
 
+beforeAll(() => { vi.stubEnv("RECOVERY_SIGNING_SECRET", "a-local-test-secret-of-32-characters"); });
 afterEach(async () => {
+  jar.clear();
   session.member = null;
   await sql`DELETE FROM orders WHERE public_id LIKE 'DBTEST-DEL-%'`;
   await cleanProducts();
@@ -41,7 +48,15 @@ describe("deleting an account", () => {
     expect((await deleteAccountAction(idle, form({ email: "someone@example.com" }))).message).toBe("Type the email address of this account.");
     expect(await exists(member.id)).toBe(true);
 
-    await expect(deleteAccountAction(idle, form({ email: member.email.toUpperCase() }))).rejects.toThrow("redirect /login?accountDeleted=1");
+    // Knowing the address is not enough: a code goes to its inbox first.
+    expect((await deleteAccountAction(idle, form({ email: member.email.toUpperCase() }))).status).toBe("reauth");
+    expect(sendEmail.mock.lastCall![0].to).toBe(member.email);
+    const code = /\b\d{6}\b/.exec(sendEmail.mock.lastCall![0].text)![0];
+    const wrong = code === "000000" ? "000001" : "000000";
+    expect(await deleteAccountAction(idle, form({ email: member.email, code: wrong }))).toMatchObject({ status: "error", codeRequired: true });
+    expect(await exists(member.id)).toBe(true);
+
+    await expect(deleteAccountAction(idle, form({ email: member.email, code }))).rejects.toThrow("redirect /login?accountDeleted=1");
     expect(await exists(member.id)).toBe(false);
     expect(await sql`SELECT 1 FROM reviews WHERE product_id = ${productId}`).toHaveLength(0);
     const [order] = await sql`SELECT customer_user_id, status FROM orders WHERE public_id = ${publicId}`;
@@ -59,7 +74,9 @@ describe("deleting an account", () => {
     const staff = await signIn("staff");
     expect((await deleteAccountAction(idle, form({ email: staff.email }))).status).toBe("error");
     session.member!.role = null;
-    expect((await deleteAccountAction(idle, form({ email: staff.email }))).status).toBe("error");
+    expect((await deleteAccountAction(idle, form({ email: staff.email }))).status).toBe("reauth");
+    const code = /\b\d{6}\b/.exec(sendEmail.mock.lastCall![0].text)![0];
+    expect((await deleteAccountAction(idle, form({ email: staff.email, code }))).message).toContain("team role");
     expect(await exists(staff.id)).toBe(true);
   });
 

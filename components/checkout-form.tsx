@@ -11,7 +11,7 @@ import { LockKeyhole } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
 import { useLanguage } from "@/components/language-provider";
 import { CheckoutLoadingState } from "@/components/loading-states";
-import { checkoutAttempt } from "@/lib/checkout-attempt";
+import { attemptBody, checkoutAttempt, currentAttempt, readAttempt, rememberOrder } from "@/lib/checkout-attempt";
 import { localizeServerMessage } from "@/lib/i18n";
 import { cartSubtotalInCurrency } from "@/lib/cart-currency";
 import { WhatsAppOrder } from "@/components/whatsapp-order";
@@ -71,24 +71,31 @@ export function CheckoutForm({ memberEmail, cancelled = false }: { memberEmail?:
   const { currency, setCurrency } = useCurrency();
   const cart = { currency, lines: lines.map(({ productId, size, color, quantity }) => ({ productId, size, color, quantity })) };
   const requestBody = JSON.stringify(cart);
+  // True once the server says the earlier payment page has closed.
+  const [restart, setRestart] = useState(false);
+  // An unfinished payment for this cart is found by its email too, so a guest gets it filled in.
+  const [savedEmail] = useState(() => (typeof window === "undefined" ? "" : readAttempt(currentAttempt())?.email ?? ""));
+  const quoteKey = `${restart}:${requestBody}`;
   const [quoteState, setQuoteState] = useState<{ key: string; quote?: CheckoutQuote; error?: string }>({ key: "" });
-  const quote = quoteState.key === requestBody ? quoteState.quote : undefined;
-  const quoteError = quoteState.key === requestBody ? quoteState.error : undefined;
-  const checking = hydrated && lines.length > 0 && quoteState.key !== requestBody;
+  const quote = quoteState.key === quoteKey ? quoteState.quote : undefined;
+  const quoteError = quoteState.key === quoteKey ? quoteState.error : undefined;
+  const checking = hydrated && lines.length > 0 && quoteState.key !== quoteKey;
   useEffect(() => {
     if (!hydrated || !lines.length) return;
     const controller = new AbortController();
-    fetch("/api/checkout/quote", { method: "POST", headers: { "content-type": "application/json" }, body: requestBody, signal: controller.signal }).then(async response => {
+    // Names this tab's unfinished payment: what it holds is still for this buyer.
+    const attempt = currentAttempt();
+    const body = attempt ? JSON.stringify({ ...JSON.parse(requestBody), attempt: attempt.key, email: readAttempt(attempt)?.email ?? "", restart }) : requestBody;
+    fetch("/api/checkout/quote", { method: "POST", headers: { "content-type": "application/json" }, body, signal: controller.signal }).then(async response => {
       const data = await response.json();
       if (controller.signal.aborted) return;
-      if (response.ok && data.quote?.currency === currency && Number.isSafeInteger(data.quote.subtotalMinor)) setQuoteState({ key: requestBody, quote: data.quote });
-      else setQuoteState({ key: requestBody, error: typeof data.message === "string" ? data.message : t.checkoutFailed });
-    }).catch(() => { if (!controller.signal.aborted) setQuoteState({ key: requestBody, error: t.checkoutUnavailable }); });
+      if (response.ok && data.quote?.currency === currency && Number.isSafeInteger(data.quote.subtotalMinor)) setQuoteState({ key: quoteKey, quote: data.quote });
+      else setQuoteState({ key: quoteKey, error: typeof data.message === "string" ? data.message : t.checkoutFailed });
+    }).catch(() => { if (!controller.signal.aborted) setQuoteState({ key: quoteKey, error: t.checkoutUnavailable }); });
     return () => controller.abort();
-  }, [currency, hydrated, lines.length, requestBody, t.checkoutFailed, t.checkoutUnavailable]);
+  }, [currency, hydrated, lines.length, quoteKey, requestBody, restart, t.checkoutFailed, t.checkoutUnavailable]);
   const [status, setStatus] = useState(cancelled ? t.checkoutReturned : "");
   const [submitting, setSubmitting] = useState(false);
-  const [restart, setRestart] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -100,13 +107,15 @@ export function CheckoutForm({ memberEmail, cancelled = false }: { memberEmail?:
     setStatus(t.checkoutCreating);
 
     try {
+      const attempt = checkoutAttempt(attemptBody(cart, email), restart);
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...cart, email, ...checkoutAttempt(JSON.stringify([cart, email]), restart) }),
+        body: JSON.stringify({ ...cart, email, ...attempt }),
       });
-      const data = await response.json().catch(() => null) as { url?: unknown; message?: unknown; restart?: unknown } | null;
+      const data = await response.json().catch(() => null) as { url?: unknown; order?: unknown; message?: unknown; restart?: unknown } | null;
       if (response.ok && typeof data?.url === "string" && data.url.startsWith("https://")) {
+        if (typeof data.order === "string") rememberOrder(attempt.key, data.order);
         // Keep the button disabled: the browser is leaving for the payment page.
         window.location.assign(data.url);
         return;
@@ -129,7 +138,7 @@ export function CheckoutForm({ memberEmail, cancelled = false }: { memberEmail?:
       <label className="checkout-currency"><span>{t.checkoutCurrency}</span><RoundedSelect value={currency} onValueChange={value => { setCurrency(parseCurrency(value)); setStatus(""); }}><option value="LKR">LKR — {t.storeLkrName}</option><option value="USD">USD — {t.storeUsdName}</option></RoundedSelect></label>
       {memberEmail
         ? <p>{t.checkoutOrderFor} <strong className="cr-break">{memberEmail}</strong></p>
-        : <label className="checkout-currency"><span>{t.accountEmail}</span><input type="email" name="email" required maxLength={254} autoComplete="email" /></label>}
+        : <label className="checkout-currency"><span>{t.accountEmail}</span><input type="email" name="email" required maxLength={254} autoComplete="email" defaultValue={savedEmail} /></label>}
       {checking && <p role="status">{t.checkoutQuoteLoading}</p>}
       {quoteError && <p role="alert" className="form-status">{localizeServerMessage(quoteError, lang)}</p>}
       {quote && <div className="checkout-quote"><span>{t.checkoutQuoteTotal}</span><strong>{formatMoney(quote.subtotalMinor, quote.currency)}</strong></div>}

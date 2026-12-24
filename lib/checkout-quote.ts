@@ -11,7 +11,8 @@ export type QuoteProduct = {
   product_variants: { id: string; size: string | null; color: string | null; inventory: number; active: boolean }[];
 };
 export type CheckoutQuote = { currency: CheckoutInput["currency"]; subtotalMinor: number; lines: { variantId: string; name: string; quantity: number; unitPriceMinor: number; totalMinor: number }[] };
-export function buildCheckoutQuote(input: CheckoutInput, products: QuoteProduct[], rate: number | null): CheckoutQuote {
+/** `held` is stock by variant that this buyer's own earlier attempt is holding, which counts as available to them. */
+export function buildCheckoutQuote(input: CheckoutInput, products: QuoteProduct[], rate: number | null, held: ReadonlyMap<string, number> = new Map()): CheckoutQuote {
   const grouped = new Map<string, { productId: string; size: string; color: string; quantity: number }>();
   for (const line of input.lines) {
     const key = JSON.stringify([line.productId, line.size, line.color]);
@@ -21,7 +22,7 @@ export function buildCheckoutQuote(input: CheckoutInput, products: QuoteProduct[
   const lines = [...grouped.values()].map(line => {
     const product = products.find(product => product.id === line.productId);
     const variant = product?.product_variants.find(variant => variant.active && (variant.size ?? "") === line.size && (variant.color ?? "") === line.color);
-    if (!product || product.status !== "active" || product.coming_soon || !variant || line.quantity > 10 || variant.inventory < line.quantity) throw new CheckoutQuoteError("Some items are unavailable or have insufficient stock. Update your cart.");
+    if (!product || product.status !== "active" || product.coming_soon || !variant || line.quantity > 10 || variant.inventory + (held.get(variant.id) ?? 0) < line.quantity) throw new CheckoutQuoteError("Some items are unavailable or have insufficient stock. Update your cart.");
     const price = salePriceMinor(product.price_minor, product.discount_kind, product.discount_value);
     const unitPriceMinor = priceInCurrency(price, product.currency.trim(), input.currency, rate, alternatePrices(product.price_minor, price, product.currency, product.alternate_price_minor, product.discount_kind, product.discount_value).prices);
     if (unitPriceMinor === null) throw new CheckoutQuoteError("Currency conversion is unavailable. Please try again later.");

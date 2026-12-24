@@ -193,3 +193,36 @@ describe("profile photo files", () => {
     expect((await sql`SELECT count(*)::int AS n FROM storage_cleanup WHERE path IN (${first}, ${second})`)[0].n).toBe(0);
   });
 });
+
+describe("product photo files", () => {
+  it("removes photos a deleted product left behind, once storage answers, and keeps any still in use", async () => {
+    await service.storage.createBucket("product-images", { public: true });
+    const bucket = service.storage.from("product-images");
+    const photo = Buffer.from("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA", "base64");
+    const kept = await makeProduct(1);
+    const gone = crypto.randomUUID();
+    const name = (folder: string, random: string) => `${folder}/${Date.now()}-${random}.webp`;
+    const paths = { left: name(gone, "aaaaaaaa"), shown: name(gone, "bbbbbbbb"), live: name(kept.productId, "cccccccc"), other: `${gone}/notes.webp` };
+    for (const path of Object.values(paths)) expect((await bucket.upload(path, photo, { contentType: "image/webp" })).error).toBeNull();
+    const found = async () => {
+      const files = [...(await bucket.list(gone)).data!.map((file) => `${gone}/${file.name}`), ...(await bucket.list(kept.productId)).data!.map((file) => `${kept.productId}/${file.name}`)];
+      return Object.entries(paths).filter(([, path]) => files.includes(path)).map(([key]) => key);
+    };
+    try {
+      await sql`INSERT INTO product_images (product_id, url, alt_text) VALUES (${kept.productId}, ${`https://example.com/${paths.shown}`}, 'Tee')`;
+      // Too new: an upload may still be on its way to its product.
+      await retryStorageCleanup(service);
+      expect(await found()).toEqual(["left", "shown", "live", "other"]);
+
+      await sql`UPDATE storage.objects SET created_at = now() - interval '2 hours' WHERE name IN ${sql(Object.values(paths))}`;
+      const down = { ...service, rpc: service.rpc.bind(service), from: service.from.bind(service), storage: { from: () => ({ remove: async () => ({ data: null, error: { message: "down" } }) }) } };
+      await retryStorageCleanup(down as unknown as typeof service);
+      expect(await found()).toEqual(["left", "shown", "live", "other"]);
+      await retryStorageCleanup(service);
+      expect(await found()).toEqual(["shown", "live", "other"]);
+    } finally {
+      await bucket.remove(Object.values(paths));
+      await sql`DELETE FROM storage_cleanup WHERE path IN ${sql(Object.values(paths))}`;
+    }
+  });
+});

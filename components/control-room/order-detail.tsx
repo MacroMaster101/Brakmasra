@@ -2,9 +2,9 @@
 import { RoundedSelect } from "@/components/control-room/rounded-select";
 
 import { Resettable } from "@/components/control-room/resettable";
-import { updateOrderAction } from "@/app/admin/store-actions";
+import { resolveOrderStockAction, updateOrderAction } from "@/app/admin/store-actions";
 import { orderStatusLabels } from "@/components/control-room/orders";
-import { SectionGate, SectionPanel, StatusPill } from "@/components/control-room/shared";
+import { ActionStatus, SectionGate, SectionPanel, StatusPill } from "@/components/control-room/shared";
 import { BackLink, Field, SaveBar, useCrForm } from "@/components/control-room/store-shared";
 import { useLanguage } from "@/components/language-provider";
 import { formatMoney } from "@/lib/cart";
@@ -26,7 +26,7 @@ function OrderManageForm({ order, canManage, reset }: { order: AdminOrderDetail;
         <div className="crs-grid">
           <Field label="crStatus" hint={order.paymentProvider ? "crsOrderOnlineHint" : "crsOrderStatusHint"}>
             <RoundedSelect key={order.status} name="status" defaultValue={order.status}>
-              {nextOrderStatuses(order.status, Boolean(order.paymentProvider)).map((value) => <option key={value} value={value}>{t[orderStatusLabels[value]]}</option>)}
+              {nextOrderStatuses(order.status, Boolean(order.paymentProvider), Boolean(order.paymentIssue)).map((value) => <option key={value} value={value}>{t[orderStatusLabels[value]]}</option>)}
             </RoundedSelect>
           </Field>
           <Field label="crsTracking" hint="crsTrackingHint">
@@ -39,6 +39,31 @@ function OrderManageForm({ order, canManage, reset }: { order: AdminOrderDetail;
 
           </div></fieldset>
       <SaveBar pending={pending} state={state} canManage={canManage} label="crSaveSection" onReset={reset} />
+    </form>
+  );
+}
+
+/** For an order paid after its stock was sold. It can't be marked sent until one of these is recorded. */
+function OrderStockForm({ order }: { order: AdminOrderDetail }) {
+  const { t } = useLanguage();
+  const { state, formAction, pending, onSubmit } = useCrForm(resolveOrderStockAction);
+  return (
+    <form className="crs-form" action={formAction} onSubmit={onSubmit}>
+      <input type="hidden" name="publicId" value={order.publicId} />
+      <input type="hidden" name="revision" value={order.updatedAt} />
+      <fieldset className="crs-fieldset" disabled={pending}>
+        <legend>{t.crsResolveTitle}</legend>
+        <div className="crs-section-fields">
+          <Field label="crsResolveNote" hint="crsResolveNoteHint" wide>
+            <textarea name="note" maxLength={500} rows={2} />
+          </Field>
+        </div>
+      </fieldset>
+      <div className="crs-savebar">
+        <button className="button button-primary" type="submit" name="method" value="reallocate" disabled={pending}>{t.crsResolveStock}</button>
+        <button className="button button-secondary" type="submit" name="method" value="manual" disabled={pending}>{t.crsResolveManual}</button>
+        <ActionStatus state={state} />
+      </div>
     </form>
   );
 }
@@ -119,6 +144,7 @@ export function ControlRoomOrderDetail({ data, canManage }: { data: SectionData<
             </SectionPanel>
 
             <SectionPanel id="crs-order-manage" title="crsFulfilment" desc={canManage ? "crsFulfilmentDesc" : "crsFulfilmentViewDesc"}>
+              {canManage && order.status === "paid" && order.paymentIssue === "stock_unavailable" && <OrderStockForm order={order} />}
               <Resettable key={order.id}>{reset => <OrderManageForm order={order} canManage={canManage} reset={reset} />}</Resettable>
             </SectionPanel>
           </>

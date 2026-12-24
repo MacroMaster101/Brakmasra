@@ -7,7 +7,7 @@ import { ArrowRight, RotateCcw } from "lucide-react";
 
 import { useCart } from "@/components/cart-provider";
 import { useLanguage } from "@/components/language-provider";
-import { currentAttempt, forgetAttempt } from "@/lib/checkout-attempt";
+import { currentAttempt, forgetAttempt, readAttempt } from "@/lib/checkout-attempt";
 import type { TextKey } from "@/lib/i18n";
 import type { CheckoutResult } from "@/lib/payments";
 
@@ -22,18 +22,22 @@ const copy: Record<CheckoutResult["state"], { title: TextKey; desc: TextKey }> =
 
 export function CheckoutComplete({ result }: { result: CheckoutResult }) {
   const { t } = useLanguage();
-  const { hydrated, clear } = useCart();
+  const { hydrated, removePurchased } = useCart();
   const router = useRouter();
   const [checking, startCheck] = useTransition();
   const { state } = result;
+  const paidOrder = state === "paid" ? result.publicId : null;
 
   useEffect(() => {
-    // Only the tab that paid empties its cart, and only once: opening this
-    // page again later must not empty a new cart.
-    if (state !== "paid" || !hydrated || !currentAttempt()) return;
-    clear();
+    // Only the tab that paid for this very order takes its items out of the cart,
+    // and only once: an older receipt must not touch a newer cart or payment.
+    if (!paidOrder || !hydrated) return;
+    const attempt = currentAttempt();
+    if (attempt?.order !== paidOrder) return;
+    const bought = readAttempt(attempt);
+    if (bought) removePurchased(bought.cart.lines);
     forgetAttempt();
-  }, [state, hydrated, clear]);
+  }, [paidOrder, hydrated, removePurchased]);
 
   return (
     <section className="checkout-form panel" aria-labelledby="checkout-result-title">

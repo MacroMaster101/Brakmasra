@@ -17,7 +17,7 @@ import { clientAddress, clientLimit } from "@/lib/request";
 import { RESET_CODE_LENGTH } from "@/lib/reset-code";
 import { clearPasswordRecovery, grantPasswordRecovery, hasPasswordRecovery } from "@/lib/recovery-session";
 import { getSupabaseServerClient } from "@/lib/supabase";
-import { createAuthClient } from "@/lib/supabase-auth";
+import { clearAuthCookies, createAuthClient } from "@/lib/supabase-auth";
 
 export type AuthActionState = {
   message: string;
@@ -471,9 +471,29 @@ export async function logoutAction() {
   if (!authEnabled) redirect("/login");
   if (authDemoMode) redirect("/");
 
-  const supabase = await createAuthClient();
-  await supabase.auth.signOut();
-  await clearPasswordRecovery();
+  // Supabase keeps the session in this browser when it can't end it everywhere,
+  // so the cookies are removed here whatever it answers.
+  let everywhere = false;
+  try {
+    const supabase = await createAuthClient();
+    everywhere = await succeeded(() => supabase.auth.signOut());
+    if (!everywhere) {
+      console.error("Sign-out: the account's sessions could not all be ended", { event: "sign_out_incomplete" });
+      // Still tries to end this one session.
+      await succeeded(() => supabase.auth.signOut({ scope: "local" }));
+    }
+  } catch {
+    console.error("Sign-out: Supabase could not be asked", { event: "sign_out_incomplete" });
+  }
+
+  let here = true;
+  try {
+    await clearAuthCookies();
+    await clearPasswordRecovery();
+  } catch {
+    here = false;
+    console.error("Sign-out: this browser's cookies could not be cleared", { event: "sign_out_failed" });
+  }
   revalidatePath("/", "layout");
-  redirect("/login?signedOut=1");
+  redirect(`/login?signedOut=${here ? (everywhere ? "1" : "here") : "failed"}`);
 }

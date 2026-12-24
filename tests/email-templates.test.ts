@@ -62,7 +62,7 @@ describe("email templates", () => {
   });
 
   it.each(sections.map((section) => [section.name, section] as const))("%s mentions a button only when it has one", (_name, { html }) => {
-    if (/\bbutton\b/.test(html.replace(/<!--[\s\S]*?-->|<style>[\s\S]*?<\/style>/g, ""))) expect(html).toContain('class="em-btn"');
+    if (/\bbutton\b/.test(html.slice(html.indexOf("<body")))) expect(html).toContain('class="em-btn"');
   });
 
   // A link would let a mail scanner, or a member who never signed up, activate

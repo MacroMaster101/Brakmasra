@@ -17,7 +17,7 @@
 
 Welcome to the **BRAKMASRA** source repository! 🚀 This is a high-performance, dark-luxury e-commerce platform built natively on Next.js 16.
 
-> 🔒 **Public Launch State** (December 2026): Visitors can browse the collection and members can sign in. Cart, checkout and purchasing stay behind branded "coming soon" gates while `BRAKMASRA_LAUNCH_MODE=on`.
+> 🔒 **Public Launch State** (December 2026): The live store is open. Members can sign in, the cart works, and orders are placed through WhatsApp. Card payment stays closed until Stripe and delivery are set up. A new installation starts with everything closed, because `BRAKMASRA_LAUNCH_MODE` counts as on until it is set to `off`.
 
 ---
 

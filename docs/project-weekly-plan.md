@@ -1,6 +1,6 @@
 # BRAKMASRA weekly project plan
 
-> **Status on 24 December 2026.** The six weeks below have passed. The plan is kept as a record, and its launch gate still applies: the live store is browse-only, with member sign-in open.
+> **Status on 24 December 2026.** The six weeks below have passed. The plan is kept as a record, and its launch gate still applies: the live store takes orders through WhatsApp, with member sign-in open and card payment closed.
 >
 > **Now in the code:**
 >
@@ -10,7 +10,7 @@
 > - Customer reviews, seasonal events and WhatsApp ordering
 > - Database tests against a private local copy
 >
-> **Still to do before selling:**
+> **Still to do before taking card payments:**
 >
 > - Set up Stripe and delivery settings in production, then test a purchase, a cancellation and a refund
 > - Order confirmation and shipping emails

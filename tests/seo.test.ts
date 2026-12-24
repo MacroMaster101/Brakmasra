@@ -30,7 +30,20 @@ describe("pageMetadata", () => {
   });
 });
 
+describe("search listing", () => {
+  it("names the brand and what it sells, short enough not to be cut off", () => {
+    expect(defaultTitle.startsWith("BRAKMASRA")).toBe(true);
+    expect(defaultTitle).toMatch(/T-Shirts/);
+    expect(defaultTitle.length).toBeLessThanOrEqual(60);
+    expect(site.description.length).toBeLessThanOrEqual(160);
+  });
+});
+
 describe("homeJsonLd", () => {
+  it("gives the name as people type it", () => {
+    for (const entry of homeJsonLd([])["@graph"]) expect(entry).toMatchObject({ name: "BRAKMASRA", alternateName: expect.arrayContaining(["Brakmasra"]) });
+  });
+
   it("links the organization, logo, and profiles to the site origin", () => {
     process.env.NEXT_PUBLIC_SITE_URL = "https://brakmasra.com/";
     const tiktok = "https://www.tiktok.com/@Brakmasraofficial";

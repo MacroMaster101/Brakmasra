@@ -7,7 +7,7 @@ import { commerceEnabled } from "@/lib/features";
 import { pageMetadata } from "@/lib/seo";
 import { readCatalog, readCatalogCollections } from "@/lib/store";
 
-export const metadata: Metadata = pageMetadata({ title: "Official Merch", description: "Shop official BRAKMASRA merchandise and verified limited drops.", path: "/shop" });
+export const metadata: Metadata = pageMetadata({ title: "Official Merch & T-Shirts", description: "Shop official BRAKMASRA merch: oversized graphic T-shirts in black and white, priced in Sri Lankan rupees.", path: "/shop" });
 
 export default async function ShopPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [catalog, groups, params, usdRate] = await Promise.all([readCatalog(), readCatalogCollections(), searchParams, commerceEnabled ? getUsdRate() : Promise.resolve(null)]);

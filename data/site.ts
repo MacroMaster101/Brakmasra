@@ -3,7 +3,7 @@ export const site = {
   tagline: "Official Store",
   slogan: "Wear the mark of the unknown.",
   description:
-    "Official BRAKMASRA merchandise: dark apparel and accessories inspired by mysterious journeys and haunted places, released in limited drops.",
+    "The official BRAKMASRA store from Sri Lanka. Oversized graphic T-shirts in black and white, inspired by mysterious journeys and haunted places.",
   summary: "Dark apparel and accessories from BRAKMASRA, released in limited, verified drops.",
   /** Public customer-support inbox (forwarded by Cloudflare Email Routing). */
   supportEmail: "support@brakmasra.com",
@@ -34,6 +34,15 @@ export const socialLinks = buildSocialLinks({
   NEXT_PUBLIC_FACEBOOK_URL: process.env.NEXT_PUBLIC_FACEBOOK_URL,
   NEXT_PUBLIC_X_URL: process.env.NEXT_PUBLIC_X_URL,
 });
+
+/** Every official profile, for search engines only: it tells Google they all belong to this brand. */
+export const officialProfiles = [...new Set([
+  "https://www.youtube.com/@Brakmasra",
+  site.profiles.tiktok,
+  site.profiles.instagram,
+  site.profiles.x,
+  ...socialLinks.map((link) => link.href),
+])];
 
 const WHATSAPP_HOSTS = new Set(["wa.me", "api.whatsapp.com"]);
 

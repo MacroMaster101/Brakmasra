@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from "react";
 
 import type { AuthActionState } from "@/app/auth/actions";
@@ -103,6 +104,13 @@ export function SignupFlow({ signupAction, verifyAction, google, children }: {
               {t.resetDifferentEmail}
             </button>
           </div>
+
+          {/* Shown to everyone, so it does not reveal which addresses have an account. */}
+          <p className="auth-switch">
+            {t.signupHaveAccount} <Link href="/login">{t.signupSignIn}</Link>
+            {" · "}
+            <Link href="/forgot-password">{t.authForgotLink}</Link>
+          </p>
         </div>
       )}
     </>

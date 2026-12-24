@@ -61,6 +61,10 @@ describe("email templates", () => {
     }
   });
 
+  it.each(sections.map((section) => [section.name, section] as const))("%s mentions a button only when it has one", (_name, { html }) => {
+    if (/\bbutton\b/.test(html.slice(html.indexOf("<body")))) expect(html).toContain('class="em-btn"');
+  });
+
   // A link would let a mail scanner, or a member who never signed up, activate
   // an account whose password somebody else chose.
   it.each(["recovery", "confirmation", "magic_link"])("sends %s as a code matching the code form, never a link", (name) => {

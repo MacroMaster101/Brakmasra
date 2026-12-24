@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  signUp: vi.fn(), verifyOtp: vi.fn(), updateUser: vi.fn(), getClaims: vi.fn(), signOut: vi.fn(), grant: vi.fn(), rateLimit: vi.fn(), adminUpdate: vi.fn(), signInWithPassword: vi.fn(),
+  signUp: vi.fn(), verifyOtp: vi.fn(), updateUser: vi.fn(), getClaims: vi.fn(), signOut: vi.fn(), grant: vi.fn(), rateLimit: vi.fn(), adminUpdate: vi.fn(), signInWithPassword: vi.fn(), sendEmail: vi.fn(),
+  later: [] as (() => unknown)[],
 }));
+vi.mock("next/server", () => ({ after: (work: () => unknown) => { mocks.later.push(work); } }));
+vi.mock("@/lib/send-email", () => ({ sendEmail: mocks.sendEmail }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase", () => ({ getSupabaseServerClient: () => ({ auth: { admin: { updateUserById: mocks.adminUpdate } } }) }));
 vi.mock("@/lib/features", () => ({ authEnabled: true, authDemoMode: false }));
@@ -31,6 +34,7 @@ const codeForm = (extra: Record<string, string> = {}) => signupForm({ token: "12
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.later.length = 0;
   mocks.signUp.mockResolvedValue({ data: { session: null }, error: null });
   mocks.verifyOtp.mockResolvedValue({ data: { user: { id: "member-one", email: "member@example.com" } }, error: null });
   mocks.signInWithPassword.mockResolvedValue({ error: null });
@@ -41,6 +45,46 @@ beforeEach(() => {
   mocks.signOut.mockResolvedValue({ error: null });
   mocks.grant.mockResolvedValue(true);
   mocks.rateLimit.mockResolvedValue({ allowed: true });
+});
+
+describe("sign-up with an address that already has an account", () => {
+  const taken = { data: { session: null, user: { id: "hidden", identities: [] } }, error: null };
+  const refused = { data: { session: null, user: null }, error: { code: "user_already_exists", status: 422 } };
+  const runLater = () => Promise.all(mocks.later.map((work) => work()));
+
+  it.each([["a stand-in user", taken], ["an error", refused]])("emails the owner how to sign in, only after the usual reply, when Supabase answers with %s", async (_, answer) => {
+    const fresh = await signupAction(idle, signupForm());
+    expect(mocks.later).toHaveLength(0);
+    mocks.signUp.mockResolvedValue(answer);
+    const reply = await signupAction(idle, signupForm());
+    expect({ ...reply, sentAt: 0 }).toEqual({ ...fresh, sentAt: 0 });
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+    await runLater();
+    expect(mocks.sendEmail).toHaveBeenCalledOnce();
+    expect(mocks.sendEmail.mock.lastCall![0]).toMatchObject({ to: "member@example.com", text: expect.stringContaining("/login") });
+  });
+
+  it("stops emailing an address that was tried too often", async () => {
+    mocks.signUp.mockResolvedValue(taken);
+    await signupAction(idle, signupForm());
+    mocks.rateLimit.mockResolvedValue({ allowed: false });
+    await runLater();
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing to a new address", async () => {
+    mocks.signUp.mockResolvedValue({ data: { session: null, user: { id: "new", identities: [{}] } }, error: null });
+    await signupAction(idle, signupForm());
+    expect(mocks.later).toHaveLength(0);
+  });
+
+  it("logs a code that Supabase could not send, without the address", async () => {
+    mocks.signUp.mockResolvedValue({ data: {}, error: { code: "unexpected_failure", status: 500 } });
+    expect((await signupAction(idle, signupForm())).status).toBe("success");
+    const log = JSON.stringify(vi.mocked(console.error).mock.calls);
+    expect(log).toContain("signup_code_failed");
+    expect(log).not.toContain("member@example.com");
+  });
 });
 
 describe("sign-up code", () => {

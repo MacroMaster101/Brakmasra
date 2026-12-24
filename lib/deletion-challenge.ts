@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 
 import { createDeletionProof, DELETION_CODE_TTL_SECONDS, isDeletionCodeValid, newDeletionCode, type DeletionSubject } from "@/lib/deletion-code";
+import { emailHtml } from "@/lib/email-html";
 import { rateLimit } from "@/lib/rate-limit";
 import { sendEmail } from "@/lib/send-email";
 
@@ -33,6 +34,13 @@ export async function sendDeletionCode(subject: DeletionSubject): Promise<"sent"
       "",
       `ඔබේ BRAKMASRA ගිණුම මකා දැමීමේ කේතය ${code} වේ. ඔබ මෙය ඉල්ලුවේ නැත්නම්, කේතය කිසිවෙකු සමඟ බෙදා නොගන්න.`,
     ].join("\n"),
+    html: emailHtml({
+      heading: "Delete your account",
+      intro: "Enter this code on your account page to delete your BRAKMASRA account. This can't be undone.",
+      code: { label: "Deletion code", value: code },
+      sinhala: "ඔබේ BRAKMASRA ගිණුම මකා දැමීමේ කේතය ඉහත දැක්වේ. ඔබ මෙය ඉල්ලුවේ නැත්නම්, කේතය කිසිවෙකු සමඟ බෙදා නොගන්න.",
+      note: `The code works once, for ${DELETION_CODE_TTL_SECONDS / 60} minutes. If you didn't ask for this, don't share it. Your account is not deleted. Sign out on any device you don't have with you.`,
+    }),
   }, { label: "Account deletion code", event: "deletion_code_failed" });
   if (!sent) return "unavailable";
   (await cookies()).set(COOKIE, proof, { ...options, maxAge: DELETION_CODE_TTL_SECONDS });

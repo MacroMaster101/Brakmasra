@@ -215,7 +215,7 @@ export async function signupAction(
 
   let signedIn = false;
   try {
-    const supabase = await createAuthClient();
+    const supabase = await createAuthClient({ emailedCode: true });
     const { data, error } = await supabase.auth.signUp({
       email: parsed.data.email,
       password: unusablePassword(),
@@ -347,7 +347,7 @@ export async function forgotPasswordAction(
   if (!parsed.success) return { status: "error", message: firstIssue(parsed) };
 
   try {
-    const supabase = await createAuthClient();
+    const supabase = await createAuthClient({ emailedCode: true });
     const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
       redirectTo: getAuthCallbackUrl("/reset-password"),
     });

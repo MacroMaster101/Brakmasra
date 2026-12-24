@@ -17,7 +17,7 @@ import {
   passwordUpdateSchema,
   sameEmail,
 } from "@/lib/account-validation";
-import { isServiceOutage, isSupabaseUnreachable } from "@/lib/auth-errors";
+import { isRequestLimited, isServiceOutage, isSupabaseUnreachable } from "@/lib/auth-errors";
 import { authDemoMode, authEnabled } from "@/lib/features";
 import { memberFromUser } from "@/lib/member";
 import { rateLimit } from "@/lib/rate-limit";
@@ -123,12 +123,14 @@ export async function changeEmailAction(
       { email: parsed.data.email },
       { emailRedirectTo: getAuthCallbackUrl("/account/settings") },
     );
-    // Only an unreachable service is reported. Any answer from Supabase, such
-    // as "address already registered", gets the generic reply below so the
-    // form never reveals whether another account uses the new address.
+    // Only failures that say nothing about the address are reported. Any other
+    // answer, such as "address already registered", gets the generic reply below
+    // so the form never reveals whether another account uses the new address.
     if (error && isSupabaseUnreachable(error)) {
       return { status: "error", message: "Email change is unavailable right now. Please try again." };
     }
+    if (error && isRequestLimited(error)) return { status: "error", message: "Too many requests. Wait before trying again." };
+    if (error) console.error("Email change was not started", { event: "email_change_failed", code: error.code, status: error.status });
   } catch {
     return { status: "error", message: "Email change is unavailable right now. Please try again." };
   }

@@ -26,3 +26,12 @@ export function isServiceOutage(error: unknown) {
 export function isSupabaseUnreachable(error: unknown) {
   return isAuthRetryableFetchError(error) && statusOf(error) === 0;
 }
+
+/**
+ * Supabase turned the request away for coming too often, before looking at the
+ * account. The email limit is left out: only an address that would get an email
+ * reaches it, so reporting it on password reset would reveal an account.
+ */
+export function isRequestLimited(error: unknown) {
+  return statusOf(error) === 429 && (error as { code?: unknown }).code !== "over_email_send_rate_limit";
+}

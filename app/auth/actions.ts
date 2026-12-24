@@ -8,7 +8,7 @@ import { isAuthWeakPasswordError } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { getAuthCallbackUrl, safeRedirectPath } from "@/lib/auth";
-import { isServiceOutage, isSupabaseUnreachable } from "@/lib/auth-errors";
+import { isRequestLimited, isServiceOutage, isSupabaseUnreachable } from "@/lib/auth-errors";
 import { authDemoMode, authEnabled } from "@/lib/features";
 import { requireNewPassword, succeeded, unusablePassword } from "@/lib/new-password";
 import { parsePhoneInput } from "@/lib/phone-input";
@@ -170,6 +170,9 @@ export async function loginAction(
     if (error && isServiceOutage(error)) {
       return { status: "error", message: "Sign in is unavailable right now. Please try again." };
     }
+    if (error && isRequestLimited(error)) {
+      return { status: "error", message: "Too many attempts. Wait a few minutes and try again." };
+    }
     if (error) return { status: "error", message: "Email or password is incorrect." };
   } catch {
     return { status: "error", message: "Sign in is unavailable right now. Please try again." };
@@ -212,7 +215,7 @@ export async function signupAction(
 
   const accountAttempt = await authRateLimit("signup-account", 5, 60 * 60_000, parsed.data.email);
   if (!accountAttempt.allowed) {
-    return { status: "error", message: "Account creation is unavailable right now. Please try again later." };
+    return { status: "error", message: "Too many attempts. Wait before creating another account." };
   }
 
   let signedIn = false;
@@ -302,6 +305,9 @@ export async function verifySignupCodeAction(
     if (error && isSupabaseUnreachable(error)) {
       return { status: "error", message: "Account creation is unavailable right now. Please try again." };
     }
+    if (error && isRequestLimited(error)) {
+      return { status: "error", message: "Too many attempts. Wait a few minutes and try again." };
+    }
     if (error || !verified.user) return { status: "error", message: "That code is incorrect or has expired." };
 
     // From here the code is used up and the account is open, so every failure must leave it safe.
@@ -364,11 +370,15 @@ export async function forgotPasswordAction(
     const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
       redirectTo: getAuthCallbackUrl("/reset-password"),
     });
-    // Only an unreachable service is reported; any answer from Supabase gets
-    // the generic reply below so the response never reveals an account.
+    // Only failures that say nothing about the account are reported; any other
+    // answer gets the generic reply below so the response never reveals one.
     if (error && isSupabaseUnreachable(error)) {
       return { status: "error", message: "Password reset is unavailable right now. Please try again." };
     }
+    if (error && isRequestLimited(error)) {
+      return { status: "error", message: "Too many requests. Wait before trying again." };
+    }
+    if (error) console.error("Password reset code could not be sent", { event: "reset_code_failed", code: error.code, status: error.status });
   } catch {
     // Keep the response identical whether an account exists or not.
   }
@@ -415,6 +425,9 @@ export async function verifyResetCodeAction(
     });
     if (error && isSupabaseUnreachable(error)) {
       return { status: "error", message: "Password reset is unavailable right now. Please try again." };
+    }
+    if (error && isRequestLimited(error)) {
+      return { status: "error", message: "Too many attempts. Wait a few minutes and try again." };
     }
     if (error) return { status: "error", message: "That code is incorrect or has expired." };
     const { data: verified } = await supabase.auth.getClaims();

@@ -28,7 +28,7 @@ import { createAuthClient } from "@/lib/supabase-auth";
 export type AccountActionState = {
   status: "idle" | "error" | "success" | "reauth";
   message: string;
-  /** Password form: keep the code step open after a wrong or expired code. */
+  /** Password and deletion forms: keep the code step open after a wrong or expired code. */
   codeRequired?: boolean;
 };
 

@@ -5,7 +5,7 @@ import { anonymous, cleanProducts, cleanUsers, fakeStripe, makeProduct, makeUser
 import type { CheckoutQuote } from "@/lib/checkout-quote";
 import { getMemberOrders } from "@/lib/orders";
 import type { PaymentSettings } from "@/lib/payment-settings";
-import { abandonCheckout, checkoutResult, handleStripeEvent, reconcileCheckouts, resumeCheckout, startCheckout, type CheckoutRequest } from "@/lib/payments";
+import { abandonCheckout, checkoutResult, heldCheckout, handleStripeEvent, reconcileCheckouts, resumeCheckout, startCheckout, type CheckoutRequest } from "@/lib/payments";
 
 let shop: Awaited<ReturnType<typeof fakeStripe>>;
 let settings: PaymentSettings;
@@ -165,6 +165,124 @@ describe("checkout", () => {
     expect(await reconcileCheckouts(service, shop.stripe)).toMatchObject({ settled: 2, unresolved: 0 });
     expect(await stock(product)).toBe(2);
     expect((await orderOf(crashed.key)).status).toBe("cancelled");
+  });
+
+  it("lets a buyer go back to, or change, an attempt that holds the last item", async () => {
+    const product = await makeProduct(1);
+    const { buyer } = await open(product);
+    expect(await stock(product)).toBe(0);
+    const same = await heldCheckout(service, buyer);
+    expect(same?.quote).toEqual(buyer.quote);
+    expect(same?.held.get(product.variantId)).toBe(1);
+    expect(await resumeCheckout(service, shop.stripe, buyer)).toMatchObject({ kind: "redirect", publicId: (await orderOf(buyer.key)).public_id });
+
+    // Another email or cart sees the held stock, never the order's price or page.
+    expect(await heldCheckout(service, { ...buyer, email: "someone-else@example.com" })).toMatchObject({ quote: null });
+    expect(await heldCheckout(service, { ...buyer, key: crypto.randomUUID() })).toBeNull();
+
+    // A page about to close is not offered again.
+    await sql`UPDATE orders SET reserved_until = now() + interval '1 minute' WHERE checkout_key = ${buyer.key}`;
+    expect(await heldCheckout(service, buyer)).toMatchObject({ quote: null });
+    // Starting over gives the item back first, so the same buyer can still get it.
+    await abandonCheckout(service, shop.stripe, buyer.key);
+    expect(await heldCheckout(service, buyer)).toBeNull();
+    expect(await startCheckout(service, settings, request(product))).toMatchObject({ kind: "redirect" });
+    expect(await stock(product)).toBe(0);
+  });
+
+  it("reaches a payment behind 101 that keep failing, and reports them", async () => {
+    const product = await makeProduct(2);
+    const { buyer, sessionId } = await open(product);
+    shop.pay(sessionId);
+    const broken = `DBTEST-LATE-${crypto.randomUUID()}`;
+    await sql`INSERT INTO orders (public_id, status, currency, subtotal_minor, total_minor, customer_email, payment_provider, payment_session_id, reserved_until)
+      SELECT ${broken} || n, 'pending', 'LKR', 100, 100, 'db-test@example.com', 'stripe', ${broken} || n, now() - interval '3 days' FROM generate_series(1, 101) n`;
+    try {
+      await sql`UPDATE orders SET reserved_until = now() - interval '1 minute' WHERE checkout_key = ${buyer.key}`;
+      expect(await reconcileCheckouts(service, shop.stripe)).toMatchObject({ settled: 1, unresolved: 101, oldestHours: 72 });
+      expect((await orderOf(buyer.key)).status).toBe("paid");
+      expect(errors).toHaveBeenCalledWith("Overdue payments could not be checked", expect.objectContaining({ count: 101, oldestHours: 72 }));
+      const [state] = await sql`SELECT min(reconcile_failures) AS least, max(reconcile_failures) AS most, bool_and(reconcile_after > now()) AS later FROM orders WHERE public_id LIKE ${`${broken}%`}`;
+      expect(state).toEqual({ least: 1, most: 1, later: true });
+      // Not tried again straight away, but still reported. Without Stripe nothing is called settled either.
+      expect(await reconcileCheckouts(service, shop.stripe)).toMatchObject({ settled: 0, unresolved: 101 });
+      expect(await reconcileCheckouts(service, null)).toMatchObject({ settled: 0, unresolved: 101 });
+    } finally {
+      await sql`DELETE FROM orders WHERE public_id LIKE ${`${broken}%`}`;
+    }
+  });
+
+  it("tells a slow payment from one that could not be checked, and stops when its time is up", async () => {
+    const product = await makeProduct(1);
+    const { buyer, sessionId } = await open(product);
+    shop.pay(sessionId, { payment_status: "unpaid" });
+    await sql`UPDATE orders SET reserved_until = now() - interval '1 minute' WHERE checkout_key = ${buyer.key}`;
+    expect(await reconcileCheckouts(service, shop.stripe, 0)).toMatchObject({ settled: 0, waiting: 0, unresolved: 1 });
+    expect(await reconcileCheckouts(service, shop.stripe)).toMatchObject({ settled: 0, waiting: 1, unresolved: 0 });
+    expect(await stock(product)).toBe(0);
+    const late = async () => { await sql`UPDATE orders SET reconcile_after = now() - interval '1 minute' WHERE checkout_key = ${buyer.key}`; };
+    await late();
+    shop.state.down = true;
+    expect(await reconcileCheckouts(service, shop.stripe)).toMatchObject({ waiting: 0, unresolved: 1 });
+    shop.state.down = false;
+    await late();
+    shop.pay(sessionId);
+    expect(await reconcileCheckouts(service, shop.stripe)).toMatchObject({ settled: 1, unresolved: 0 });
+    expect((await orderOf(buyer.key)).status).toBe("paid");
+  });
+
+  it("keeps an order whose stock was sold from being sent until someone settles it, once", async () => {
+    const product = await makeProduct(1);
+    const staff = await makeUser("staff");
+    const late = await open(product);
+    await handleStripeEvent(service, eventOf("checkout.session.expired", { ...shop.sessions.get(late.sessionId), status: "expired" }));
+    await open(product);
+    await handleStripeEvent(service, eventOf("checkout.session.completed", shop.pay(late.sessionId)));
+    const { public_id: publicId } = await orderOf(late.buyer.key);
+    const revision = async () => (await service.from("orders").select("updated_at").eq("public_id", publicId).single()).data!.updated_at as string;
+    const actor = { p_actor_id: staff.id, p_actor_email: staff.email, p_public_id: publicId };
+    const send = async () => (await service.rpc("admin_update_order", { ...actor, p_revision: await revision(), p_status: "fulfilled", p_tracking_number: null, p_admin_note: null })).data;
+    const settle = async (method: string, note: string | null, at?: string) => (await service.rpc("admin_resolve_order_stock", { ...actor, p_revision: at ?? await revision(), p_method: method, p_note: note })).data;
+
+    expect(await send()).toBe("unresolved");
+    expect(await settle("reallocate", null)).toBe("out_of_stock");
+    expect(await settle("manual", " ")).toBe("note_required");
+    await sql`UPDATE product_variants SET inventory = 3 WHERE id = ${product.variantId}`;
+    const seen = await revision();
+    expect((await Promise.all([settle("reallocate", null, seen), settle("reallocate", null, seen)])).sort()).toEqual(["resolved", "stale"]);
+    expect(await settle("reallocate", null)).toBe("not_allowed");
+    expect(await stock(product)).toBe(2);
+    expect(await send()).toBe("updated");
+    expect(await sql`SELECT metadata->>'method' AS method FROM admin_audit_logs WHERE action = 'order.stock.resolve' AND entity_id = ${publicId}`).toEqual([{ method: "reallocate" }]);
+    expect((await anonymous().rpc("admin_resolve_order_stock", { ...actor, p_revision: seen, p_method: "manual", p_note: "x" })).error).toBeTruthy();
+  });
+
+  it("never lets a stale stock form undo a reservation", async () => {
+    const product = await makeProduct(5);
+    await sql`INSERT INTO product_variants (product_id, sku, size, color, inventory) VALUES (${product.productId}, ${`${product.slug}-l`}, 'L', 'Black', 3)`;
+    const large = async () => (await sql`SELECT inventory FROM product_variants WHERE product_id = ${product.productId} AND size = 'L'`)[0]?.inventory;
+    const save = (variants: unknown[]) => service.rpc("admin_save_product_section", { p_id: product.productId, p_section: "stock", p_patch: { variants } });
+    const m = (inventory: number, expected: number | null = 5) => ({ size: "M", color: "Black", inventory, expected });
+    const l = (inventory: number, expected: number | null = 3) => ({ size: "L", color: "Black", inventory, expected });
+
+    // The form opened at M 5 / L 3; then a buyer reserved one M.
+    const { sessionId } = await open(product);
+    expect((await save([m(5), l(9)])).error).toBeNull();
+    expect([await stock(product), await large()]).toEqual([4, 9]);
+
+    // Changing the reserved size itself is refused, and nothing else in that save sticks.
+    const refused = await save([l(1, 9), m(8)]);
+    expect(refused.error).toMatchObject({ code: "P0001", details: "stock_changed" });
+    expect([await stock(product), await large()]).toEqual([4, 9]);
+
+    // A size the form never showed stays; one it removed goes.
+    expect((await save([m(4, 4)])).error).toMatchObject({ code: "P0001" });
+    expect((await save([m(4, 4), { removed: "L|Black" }])).error).toBeNull();
+    expect(await large()).toBeUndefined();
+
+    const session = await shop.stripe.checkout.sessions.expire(sessionId);
+    await handleStripeEvent(service, eventOf("checkout.session.expired", session));
+    expect(await stock(product)).toBe(5);
   });
 
   it("accepts only messages signed with the webhook secret", async () => {

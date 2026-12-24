@@ -72,10 +72,12 @@ export function parseProfile(input: { displayName: string; phoneCountry: unknown
   };
 }
 
-/** The password, or the email address on accounts without one; the action decides which it needs. */
+/** The password, or the email address and an emailed code on accounts without one; the action decides which it needs. */
 export const deleteAccountSchema = z.object({
   currentPassword: z.string().max(72, "Your current password is incorrect."),
   email: z.string().max(254, "Type the email address of this account."),
+  // Empty until the code has been sent.
+  code: z.string().trim().regex(new RegExp(`^([0-9]{${RESET_CODE_LENGTH}})?$`), "Enter the 6-digit code from the email."),
 });
 
 export function sameEmail(a: string, b: string) {

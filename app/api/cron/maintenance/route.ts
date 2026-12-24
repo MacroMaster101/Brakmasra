@@ -32,7 +32,8 @@ export async function GET(request: NextRequest) {
     reconcileCheckouts(supabase, stripeConnection()?.stripe ?? null).catch(() => null),
     unfinishedChanges(supabase).catch(() => null),
   ]);
-  const failed = !pruned || !files || !checkouts || changesToCheck === null;
+  // Payments nobody could check are a failure, so the run shows as one in the job's history.
+  const failed = !pruned || !files || !checkouts || checkouts.unresolved > 0 || changesToCheck === null;
   if (changesToCheck) console.error("Control Room changes need a check", { event: "audit_unfinished", count: changesToCheck });
   if (files?.waiting) console.error("Stored files are still waiting to be deleted", { event: "storage_cleanup_waiting", count: files.waiting });
 

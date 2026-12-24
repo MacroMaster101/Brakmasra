@@ -1,5 +1,13 @@
 # Security and GitHub readiness review — 2026-10-15
 
+> **Historical record.** This describes the project on 15 October 2026 and is not a current all-clear. Changed since then (checked 24 December 2026):
+>
+> - `RECOVERY_SIGNING_SECRET` is now required. The fallback to the Supabase secret described below was removed.
+> - Stripe checkout is implemented. It stays closed until launch mode is off and every Stripe and delivery setting is present.
+> - The development-tool advisories below are resolved: the full `npm audit` reports no vulnerabilities.
+> - The project now uses Next.js 16.5.3.
+> - The evidence files under `design/` are local only and are not in this repository.
+
 The source is suitable for a reviewed GitHub commit, with the development-only advisories below disclosed. This is a local code, dependency, build, and anonymous HTTP review, not a penetration test or confirmation that the production Supabase/Vercel accounts are configured correctly. No commit, push, deployment, account creation, valid form submission, or production database change was performed.
 
 ## Changes made

@@ -19,7 +19,7 @@ describe("management action authorization", () => {
     it(`blocks ${name} before any privileged data access`, async () => {
       mocks.viewer.mockResolvedValue(null);
       const result = await (action as (state: typeof idle, data: FormData) => Promise<{status:string}>)(idle,new FormData());
-      expect(result.status).toBe("error"); expect(mocks.db).not.toHaveBeenCalled(); expect(mocks.viewer).toHaveBeenCalledWith(name === "updateOrderAction" ? "manage_orders" : "manage_catalog");
+      expect(result.status).toBe("error"); expect(mocks.db).not.toHaveBeenCalled(); expect(mocks.viewer).toHaveBeenCalledWith(["updateOrderAction", "resolveOrderStockAction"].includes(name) ? "manage_orders" : "manage_catalog");
     });
   }
   for (const [name, action] of Object.entries(people)) {
@@ -33,14 +33,31 @@ describe("management action authorization", () => {
   });
 });
 describe("atomic management actions", () => {
-  const product = () => form({ id, name: "Test Tee", slug: "test-tee", status: "draft", category: "Apparel", badge: "", position: "0", price: "6900", description: "A test product description.", fabric: "Cotton", sizes: "M", colors: "Black", "stock:M|Black": "4" });
+  const product = () => form({ id, name: "Test Tee", slug: "test-tee", status: "draft", category: "Apparel", badge: "", position: "0", price: "6900", description: "A test product description.", fabric: "Cotton", sizes: "M", colors: "Black", "stock:M|Black": "4", "seen:M|Black": "5" });
   it("saves product and stock in a single RPC with server-validated rupee pricing", async () => {
     expect((await store.saveProductAction(idle,product())).status).toBe("success");
-    expect(mocks.rpc).toHaveBeenCalledWith("admin_save_product", expect.objectContaining({ p_id: id, p_product: expect.objectContaining({ price_minor: 690000, status: "draft" }), p_variants: [{ size: "M", color: "Black", inventory: 4 }] }));
+    expect(mocks.rpc).toHaveBeenCalledWith("admin_save_product", expect.objectContaining({ p_id: id, p_product: expect.objectContaining({ price_minor: 690000, status: "draft" }), p_variants: [{ size: "M", color: "Black", inventory: 4, expected: 5 }] }));
   });
   it("does not report success on a failed transaction or duplicate product slug", async () => {
     mocks.rpc.mockResolvedValueOnce({ data:null,error:{code:"23505"} }); expect((await store.saveProductAction(idle,product())).message).toContain("already uses");
     mocks.rpc.mockResolvedValueOnce({ data:null,error:{code:"connection"} }); expect((await store.saveProductAction(idle,product())).status).toBe("error"); expect(mocks.audit).not.toHaveBeenCalled();
+  });
+  it("says which sizes were taken off, and explains when stock moved since the form opened", async () => {
+    const data = product(); data.set("seen:L|Black", "2");
+    await store.saveProductAction(idle, data);
+    expect(mocks.rpc.mock.calls[0][1].p_variants).toEqual([{ size: "M", color: "Black", inventory: 4, expected: 5 }, { removed: "L|Black" }]);
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: "P0001", details: "stock_changed" } });
+    const refused = await store.saveProductAction(idle, product());
+    expect(refused.status).toBe("error"); expect(refused.message).toMatch(/stock/i);
+  });
+  it("deletes nothing when the product's photos cannot be listed", async () => {
+    const remove = vi.fn();
+    mocks.db.mockReturnValue({
+      rpc: mocks.rpc, storage: { from: () => ({ list: async () => ({ data: null, error: { message: "down" } }) }) },
+      from: () => ({ select: () => ({ eq: async () => ({ data: [], error: null }) }), delete: remove }),
+    });
+    expect((await store.deleteProductAction(idle, form({ id }))).message).toContain("nothing was deleted");
+    expect(remove).not.toHaveBeenCalled();
   });
   it("rejects malformed stock before executing an RPC", async () => {
     const data=product(); data.set("stock:M|Black","-1"); expect((await store.saveProductAction(idle,data)).status).toBe("error"); expect(mocks.rpc).not.toHaveBeenCalled();
@@ -65,7 +82,7 @@ describe("independent catalog sections", () => {
   it("saves inventory without accepting unrelated text fields", async () => {
     const data = form({ id, section: "stock", sizes: "M", colors: "Black", "stock:M|Black": "6", name: "Must not change" });
     expect((await store.saveProductSectionAction(idle, data)).status).toBe("success");
-    expect(mocks.rpc).toHaveBeenCalledWith("admin_save_product_section", { p_id: id, p_section: "stock", p_patch: { variants: [{ size: "M", color: "Black", inventory: 6 }] } });
+    expect(mocks.rpc).toHaveBeenCalledWith("admin_save_product_section", { p_id: id, p_section: "stock", p_patch: { variants: [{ size: "M", color: "Black", inventory: 6, expected: null }] } });
   });
   it("rejects unknown sections and invalid section data without writing", async () => {
     for (const section of ["__proto__", "constructor", "everything", "details"]) {

@@ -19,13 +19,13 @@ const startSchema = checkoutSchema.extend({
   email: z.union([z.literal(""), z.email().max(254)]).optional(),
 });
 
-function reply(status: number, body: { message: string; restart?: boolean } | { url: string }) {
+function reply(status: number, body: { message: string; restart?: boolean } | { url: string; order: string }) {
   return NextResponse.json(body, { status, headers: { "cache-control": "no-store" } });
 }
 
 function answer(started: CheckoutStart) {
   switch (started.kind) {
-    case "redirect": return reply(200, { url: started.url });
+    case "redirect": return reply(200, { url: started.url, order: started.publicId });
     case "restart": return reply(409, { message: "That payment page has closed. Check your total and try again.", restart: true });
     case "busy": return reply(409, { message: "Your payment page is already opening. Wait a moment, then try again." });
     case "out_of_stock": return reply(409, { message: "Some items are unavailable or have insufficient stock. Update your cart.", restart: true });

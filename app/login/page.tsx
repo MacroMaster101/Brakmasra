@@ -27,7 +27,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   if (authDemoMode) redirect(next);
 
   // Asks Supabase: a cookie from a deleted or signed-out account would send people back and forth.
-  if (await getCurrentMember()) redirect(next);
+  // After a failed sign-out they stay here, so the warning is seen.
+  const signOutFailed = params.signedOut === "failed";
+  if (!signOutFailed && await getCurrentMember()) redirect(next);
 
   const notice = typeof params.notice === "string" ? params.notice : "";
   const signedOut = params.signedOut === "1";
@@ -37,8 +39,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     "google-rate-limited": "noticeGoogleLoginRateLimited",
     "google-unavailable": "noticeGoogleLoginUnavailable",
   };
-  const noticeKey = signedOut
+  const noticeKey: TextKey | undefined = signedOut
     ? "loginSignedOut"
+    : params.signedOut === "here" ? "loginSignedOutHere"
+    : signOutFailed ? "loginSignOutFailed"
     : accountDeleted ? "loginAccountDeleted"
     : Object.hasOwn(noticeKeys, notice) ? noticeKeys[notice] : undefined;
 

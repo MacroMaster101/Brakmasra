@@ -29,9 +29,13 @@ import {
   PRODUCT_BADGES,
   PRODUCT_CATEGORIES,
   PRODUCT_STATUSES,
+  seenStockField,
   stockField,
   variantCombos,
 } from "@/lib/store-admin-validation";
+
+/** Counts by `seenStockField`. */
+type SavedStock = Record<string, number>;
 
 const categoryLabels: Record<(typeof PRODUCT_CATEGORIES)[number], TextKey> = {
   Apparel: "shopFilterApparel",
@@ -99,16 +103,37 @@ function ProductFields({ product, canManage, canCustomizeAddress, section, reset
   }
   const activeVariants = (product?.variants ?? []).filter((variant) => variant.active);
   const [name, setName] = useState(product?.name ?? "");
-  const [sizes, setSizes] = useState(() => [...new Set(activeVariants.map((variant) => variant.size).filter(Boolean))].join(", "));
-  const [colors, setColors] = useState(() => [...new Set(activeVariants.map((variant) => variant.color).filter(Boolean))].join(", "));
-  const [stock, setStock] = useState<Record<string, string>>(() =>
-    Object.fromEntries(activeVariants.map((variant) => [stockField(variant.size, variant.color), String(variant.inventory)])),
-  );
+  const current: SavedStock = Object.fromEntries(activeVariants.map((variant) => [seenStockField(variant.size, variant.color), variant.inventory]));
+  // Only what this person changed is kept here, each with the count they saw. All
+  // other counts follow the saved ones, so a sale elsewhere is never undone.
+  const [options, setOptions] = useState<{ sizes: string; colors: string; known: SavedStock } | null>(null);
+  const [stockEdits, setStockEdits] = useState<Record<string, { value: string; seen: number | undefined }>>({});
+  const [answered, setAnswered] = useState(state);
+  if (state !== answered) {
+    setAnswered(state);
+    if (state.status === "success") {
+      setOptions(null);
+      setStockEdits({});
+    } else {
+      // Drop edits made to a count that has moved, so the current one shows.
+      setStockEdits((edits) => Object.fromEntries(Object.entries(edits).filter(([field, edit]) => edit.seen === current[field])));
+      setOptions((mine) => (mine && Object.keys(mine.known).sort().join() !== Object.keys(current).sort().join() ? null : mine));
+    }
+  }
+  const sizes = options?.sizes ?? [...new Set(activeVariants.map((variant) => variant.size).filter(Boolean))].join(", ");
+  const colors = options?.colors ?? [...new Set(activeVariants.map((variant) => variant.color).filter(Boolean))].join(", ");
+  const editOptions = (change: { sizes?: string; colors?: string }) => setOptions((mine) => ({ sizes, colors, known: current, ...mine, ...change }));
+  const seenStock: SavedStock = { ...(options?.known ?? current) };
+  for (const field of Object.keys(seenStock)) seenStock[field] = stockEdits[field]?.seen ?? current[field] ?? seenStock[field];
+  const stockOf = (size: string, color: string) => {
+    const field = seenStockField(size, color);
+    return stockEdits[field]?.value ?? String(seenStock[field] ?? 0);
+  };
 
   const sizeList = useMemo(() => parseList(sizes), [sizes]);
   const colorList = useMemo(() => parseList(colors), [colors]);
   const combos = variantCombos(sizeList, colorList);
-  const totalStock = combos.reduce((total, combo) => total + (Number(stock[stockField(combo.size, combo.color)]) || 0), 0);
+  const totalStock = combos.reduce((total, combo) => total + (Number(stockOf(combo.size, combo.color)) || 0), 0);
 
   return (
     <>
@@ -230,12 +255,13 @@ function ProductFields({ product, canManage, canCustomizeAddress, section, reset
           <div className="crs-section-fields">
           <div className="crs-grid">
             <Field label="crsSizes" hint="crsSizesHint">
-              <OptionPicker name="sizes" value={sizes} onChange={setSizes} options={["XS", "S", "M", "L", "XL", "2XL", "3XL", "One size"]} maxLength={16} />
+              <OptionPicker name="sizes" value={sizes} onChange={(value) => editOptions({ sizes: value })} options={["XS", "S", "M", "L", "XL", "2XL", "3XL", "One size"]} maxLength={16} />
             </Field>
             <Field label="crsColors" hint="crsColorsHint">
-              <OptionPicker name="colors" value={colors} onChange={setColors} options={["Black", "White", "Washed black", "Grey", "Navy", "Brown", "Green", "Red", "Beige"]} maxLength={40} />
+              <OptionPicker name="colors" value={colors} onChange={(value) => editOptions({ colors: value })} options={["Black", "White", "Washed black", "Grey", "Navy", "Brown", "Green", "Red", "Beige"]} maxLength={40} />
             </Field>
           </div>
+          {Object.entries(seenStock).map(([field, count]) => <input key={field} type="hidden" name={field} value={count} />)}
           <div className="crs-stock" role="group" aria-label={t.crsStockTitle}>
             {combos.map(({ size, color }) => {
               const field = stockField(size, color);
@@ -250,8 +276,12 @@ function ProductFields({ product, canManage, canCustomizeAddress, section, reset
                     max={100000}
                     step={1}
                     inputMode="numeric"
-                    value={stock[field] ?? "0"}
-                    onChange={(event) => setStock((current) => ({ ...current, [field]: event.target.value }))}
+                    value={stockOf(size, color)}
+                    onChange={(event) => {
+                      const { value } = event.target;
+                      const seen = seenStockField(size, color);
+                      setStockEdits((edits) => ({ ...edits, [seen]: { value, seen: edits[seen] ? edits[seen].seen : seenStock[seen] } }));
+                    }}
                   />
                 </label>
               );

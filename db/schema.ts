@@ -114,6 +114,9 @@ export const orders = pgTable("orders", {
   paymentReference: text("payment_reference"),
   paidAt: timestamp("paid_at", { withTimezone: true }),
   paymentIssue: text("payment_issue"),
+  reconcileFailures: integer("reconcile_failures").notNull().default(0),
+  reconcileTriedAt: timestamp("reconcile_tried_at", { withTimezone: true }),
+  reconcileAfter: timestamp("reconcile_after", { withTimezone: true }),
   ...timestamps(),
 });
 

@@ -37,7 +37,7 @@ beforeEach(() => {
 // before a new release that refresh is a full reload, which empties the form.
 describe("asking for an emailed code", () => {
   it("changes no cookie on sign-up", async () => {
-    const password = "Their-own-pass-1!";
+    const password = `Aa1!${crypto.randomUUID()}`;
     const result = await signupAction(idle, form({
       displayName: "Real Member", email: "member@example.com", phone: "", phoneCountry: "LK", password, confirmPassword: password,
     }));

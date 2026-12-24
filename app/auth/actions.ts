@@ -229,9 +229,6 @@ export async function signupAction(
     if (error && isSupabaseUnreachable(error)) {
       return { status: "error", message: "Account creation is unavailable right now. Please try again." };
     }
-    if (error && isServiceOutage(error)) {
-      console.error("Sign-up code could not be sent", { event: "signup_code_failed", code: error.code, status: error.status });
-    }
     // For a taken address Supabase sends nothing. Depending on the project's settings it answers with
     // this error, or with a stand-in user that has no identities. Saying so tells anyone who asks that
     // the address has an account. The owner chose that over a code that never comes; the limits above
@@ -239,7 +236,12 @@ export async function signupAction(
     if (error ? error.code === "user_already_exists" : data.user?.identities?.length === 0) {
       return { status: "success", existing: true, email: parsed.data.email, message: "This email already has an account." };
     }
-    signedIn = !error && Boolean(data.session);
+    if (error) {
+      // Such as a failing mail service or the project's hourly email limit.
+      console.error("Sign-up code could not be sent", { event: "signup_code_failed", code: error.code, status: error.status });
+      return { status: "error", message: "We couldn't send your code. Wait a minute and try again." };
+    }
+    signedIn = Boolean(data.session);
     if (signedIn) {
       // Supabase is set to skip confirmation, so there is no code step to save the password in.
       const { error: passwordError } = await supabase.auth.updateUser({ password: parsed.data.password });
@@ -259,7 +261,7 @@ export async function signupAction(
 
   return {
     status: "success",
-    message: "If this address can be registered, a 6-digit code is on its way.",
+    message: "Your 6-digit code is on its way.",
     email: parsed.data.email,
     sentAt: Date.now(),
   };

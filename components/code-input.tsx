@@ -1,8 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type ClipboardEvent, type KeyboardEvent } from "react";
-
-import { ClipboardPaste } from "lucide-react";
+import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 
 import { useLanguage } from "@/components/language-provider";
 import { RESET_CODE_LENGTH } from "@/lib/reset-code";
@@ -11,18 +9,11 @@ function digitsOnly(value: string) {
   return value.replace(/\D/g, "");
 }
 
-const noSubscription = () => () => {};
-/** Clipboard reading exists only in the browser, so the server renders without the button. */
-function useCanReadClipboard() {
-  return useSyncExternalStore(noSubscription, () => typeof navigator.clipboard?.readText === "function", () => false);
-}
-
 /** One box per digit; typing, pasting, and phone autofill all fill it in order. */
 export function CodeInput({ name, disabled }: { name: string; disabled: boolean }) {
   const { t } = useLanguage();
   const [digits, setDigits] = useState<string[]>(() => Array(RESET_CODE_LENGTH).fill(""));
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
-  const canPaste = useCanReadClipboard();
 
   const fillFrom = (start: number, value: string) => {
     const incoming = digitsOnly(value).slice(0, RESET_CODE_LENGTH - start);
@@ -50,15 +41,6 @@ export function CodeInput({ name, disabled }: { name: string; disabled: boolean 
   const onPaste = (index: number, event: ClipboardEvent<HTMLInputElement>) => {
     event.preventDefault();
     fillFrom(index, event.clipboardData.getData("text"));
-  };
-
-  const pasteFromClipboard = async () => {
-    try {
-      // The browser asks the visitor's permission; a refusal simply does nothing.
-      fillFrom(0, await navigator.clipboard.readText());
-    } catch {
-      boxes.current[0]?.focus();
-    }
   };
 
   return (
@@ -90,12 +72,6 @@ export function CodeInput({ name, disabled }: { name: string; disabled: boolean 
         ))}
       </div>
       <input type="hidden" name={name} value={digits.join("")} />
-      {canPaste && (
-        <button className="code-paste" type="button" onClick={pasteFromClipboard}>
-          <ClipboardPaste aria-hidden="true" />
-          {t.resetPasteCode}
-        </button>
-      )}
     </fieldset>
   );
 }

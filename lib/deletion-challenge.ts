@@ -37,7 +37,7 @@ export async function sendDeletionCode(subject: DeletionSubject): Promise<"sent"
     html: emailHtml({
       heading: "Delete your account",
       intro: "Enter this code on your account page to delete your BRAKMASRA account. This can't be undone.",
-      code: { label: "Deletion code", value: code },
+      code: { label: "Your BRAKMASRA deletion code", value: code },
       sinhala: "ඔබේ BRAKMASRA ගිණුම මකා දැමීමේ කේතය ඉහත දැක්වේ. ඔබ මෙය ඉල්ලුවේ නැත්නම්, කේතය කිසිවෙකු සමඟ බෙදා නොගන්න.",
       note: `The code works once, for ${DELETION_CODE_TTL_SECONDS / 60} minutes. If you didn't ask for this, don't share it. Your account is not deleted. Sign out on any device you don't have with you.`,
     }),

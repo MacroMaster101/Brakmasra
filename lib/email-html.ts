@@ -21,14 +21,16 @@ function escape(value: string) {
 export function emailHtml({ heading, intro, code, sinhala, note }: EmailContent) {
   const table = '<table role="presentation" cellpadding="0" cellspacing="0" border="0"';
   const parts = [
-    `<h1 class="em-ink" style="margin:0 0 12px;${FONT}font-size:22px;line-height:1.3;color:#111111;">${escape(heading)}</h1>`,
-    `<p class="em-text" style="margin:0 0 16px;${FONT}font-size:15px;line-height:1.6;color:#444444;">${escape(intro)}</p>`,
-    code && `${table} style="margin:8px 0 8px;"><tr><td class="em-box" style="padding:16px 24px;border-radius:10px;background:#f4f4f2;border:1px solid #e4e4e0;">
-<p class="em-muted" style="margin:0 0 6px;${FONT}font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#888888;">${escape(code.label)}</p>
-<p class="em-ink" style="margin:0;font-family:'Courier New',Courier,monospace;font-size:32px;font-weight:700;letter-spacing:10px;color:#111111;-webkit-user-select:all;user-select:all;">${escape(code.value)}</p>
-</td></tr></table>`,
-    `<p class="em-text" style="margin:16px 0 0;${SINHALA}font-size:14px;line-height:1.8;color:#444444;">${escape(sinhala)}</p>`,
-    `<p class="em-muted" style="margin:20px 0 0;${FONT}font-size:13px;line-height:1.7;color:#888888;">${escape(note)}</p>`,
+    `<h1 class="em-ink" style="margin:0 0 8px;${FONT}font-size:24px;line-height:1.3;color:#111111;">${escape(heading)}</h1>`,
+    `<p class="em-text" style="margin:0 0 24px;${FONT}font-size:15px;line-height:1.6;color:#444444;">${escape(intro)}</p>`,
+    code && `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td class="em-box" align="center" style="padding:24px 16px;border-radius:12px;background:#f4f4f2;border:1px solid #e4e4e0;">
+<p class="em-text" style="margin:0 0 10px;${FONT}font-size:14px;line-height:1.4;color:#444444;">${escape(code.label)}</p>
+<p class="em-ink" style="margin:0;${FONT}font-size:36px;line-height:1.2;font-weight:700;letter-spacing:6px;color:#111111;-webkit-user-select:all;user-select:all;">${escape(code.value)}</p>
+</td>
+</tr></table>`,
+    `<p class="em-text" style="margin:24px 0 0;${FONT}font-size:14px;line-height:1.6;color:#444444;">${escape(note)}</p>`,
+    `<p class="em-text" lang="si" style="margin:20px 0 0;${SINHALA}font-size:14px;line-height:1.8;color:#444444;">${escape(sinhala)}</p>`,
   ].filter(Boolean);
 
   return `<!doctype html>

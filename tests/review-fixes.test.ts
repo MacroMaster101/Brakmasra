@@ -80,8 +80,9 @@ describe("rate limits without the shared counter", () => {
 });
 
 describe("stored files", () => {
-  const db = (removeError: unknown, calls: string[] = []) => ({
+  const db = (removeError: unknown, used: { data: string[] | null; error: unknown } = { data: [], error: null }, calls: string[] = []) => ({
     calls,
+    rpc: async () => { calls.push("check"); return used; },
     from: () => ({
       upsert: async () => { calls.push("queue"); return { error: null }; },
       delete: () => ({ eq: () => ({ in: async () => { calls.push("unqueue"); return { error: null }; } }) }),
@@ -91,10 +92,18 @@ describe("stored files", () => {
   it("stay queued until the delete really worked", async () => {
     const good = db(null);
     expect(await deleteStoredFiles(good as never, "avatars", ["a/b.webp"])).toBe(true);
-    expect(good.calls).toEqual(["queue", "delete", "unqueue"]);
+    expect(good.calls).toEqual(["queue", "check", "delete", "unqueue"]);
     const bad = db({ message: "offline" });
     expect(await deleteStoredFiles(bad as never, "avatars", ["a/b.webp"])).toBe(false);
-    expect(bad.calls).toEqual(["queue", "delete"]);
+    expect(bad.calls).toEqual(["queue", "check", "delete"]);
+  });
+  it("are kept while something uses them, or when that can't be checked", async () => {
+    const shown = db(null, { data: ["a/b.webp"], error: null });
+    expect(await deleteStoredFiles(shown as never, "product-images", ["a/b.webp"])).toBe(true);
+    expect(shown.calls).toEqual(["queue", "check"]);
+    const unknown = db(null, { data: null, error: { message: "offline" } });
+    expect(await deleteStoredFiles(unknown as never, "product-images", ["a/b.webp"])).toBe(false);
+    expect(unknown.calls).toEqual(["queue", "check"]);
   });
 });
 

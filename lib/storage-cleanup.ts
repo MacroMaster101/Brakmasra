@@ -12,15 +12,20 @@ async function remove(supabase: Admin, bucket: string, paths: string[]) {
 }
 
 /**
- * Deletes files nothing uses any more. They are queued first, so a failed
- * delete is tried again by the daily job instead of leaving a public file.
+ * Deletes the files nothing uses any more. They are queued first, so a failed
+ * delete is tried again by the daily job instead of leaving a public file. A
+ * file a page, story or product still shows is kept, and stays queued so the
+ * daily job deletes it once nothing does. Returns false if anything went wrong.
  */
 export async function deleteStoredFiles(supabase: Admin, bucket: string, paths: string[]) {
   if (!paths.length) return true;
   try {
     const queued = await supabase.from("storage_cleanup")
       .upsert(paths.map((path) => ({ bucket, path })), { onConflict: "bucket,path", ignoreDuplicates: true });
-    const removed = await remove(supabase, bucket, paths);
+    const used = await supabase.rpc("stored_files_in_use", { p_bucket: bucket, p_paths: paths });
+    const unused = used.error || !Array.isArray(used.data) ? null : paths.filter((path) => !used.data.includes(path));
+    // Without an answer nothing is deleted now.
+    const removed = unused !== null && (!unused.length || await remove(supabase, bucket, unused));
     if (!removed) console.error("Stored files could not be deleted", { bucket, files: paths.length, queued: !queued.error });
     return removed;
   } catch {

@@ -10,6 +10,17 @@ describe("website content validation", () => {
   it("accepts each existing page in both languages", () => {
     for (const page of CONTENT_PAGES) expect(validatePageCopy(page.id, pageDefaults(page.id)), page.id).not.toBeNull();
   });
+  it("still reads a page saved before its text fields changed", () => {
+    const values = pageDefaults("about");
+    const [kept, added] = Object.keys(values.en).filter((key) => !key.startsWith("image."));
+    const en: Record<string, string> = { ...values.en, [kept]: "Edited by the owner", "text.removedLater": "Old text" };
+    delete en[added];
+    const copy = { ...values, en };
+    const read = parseContentDocument("cms:page:about", { version: 1, draft: copy, published: copy, deleted: false });
+    expect(read?.published).toEqual({ ...values, en: { ...values.en, [kept]: "Edited by the owner" } });
+    const unsafe = { ...values, en: { ...values.en, "image.hero": "javascript:alert(1)" } };
+    expect(parseContentDocument("cms:page:about", { version: 1, draft: unsafe, published: null, deleted: false })).toBeNull();
+  });
   it("rejects extra keys, missing language text, and script image sources", () => {
     const values = pageDefaults("about");
     expect(validatePageCopy("about", { ...values, en: { ...values.en, "text.role": "web_dev" } })).toBeNull();

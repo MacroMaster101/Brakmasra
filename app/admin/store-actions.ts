@@ -2,7 +2,7 @@
 
 import { randomBytes } from "node:crypto";
 import { revalidatePath, updateTag } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import sharp from "sharp";
 
 import { audited, controlRoomLimit, refused, viewerWith } from "@/app/admin/action-helpers";
@@ -184,7 +184,7 @@ export async function saveProductAction(
   revalidatePath("/admin/products");
   // With photos waiting, the browser uploads them before opening the product.
   if (!id && formData.get("deferRedirect") === "1") return { ...outcome, productId };
-  if (!id) redirect(`/admin/products/${productId}?created=1`);
+  if (!id) redirect(`/admin/products/${productId}?created=1`, RedirectType.replace); // Going back skips the empty form.
   return outcome;
 }
 
@@ -556,7 +556,7 @@ export async function saveCollectionAction(
   if (outcome.status !== "success") return outcome;
   refreshStore();
   revalidatePath("/admin/collections");
-  if (!id) redirect(`/admin/collections/${collectionId}?created=1`);
+  if (!id) redirect(`/admin/collections/${collectionId}?created=1`, RedirectType.replace);
   return outcome;
 }
 

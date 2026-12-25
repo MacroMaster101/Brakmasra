@@ -38,8 +38,8 @@ describe("overview commerce cards", () => {
     expect(html).toContain(translations.en.accountOrderStatusPaid);
   });
   it("distinguishes no sales from unavailable sales instead of inventing rankings", () => {
-    const empty = renderToStaticMarkup(<TopProducts products={[]} days={7} />);
-    const unavailable = renderToStaticMarkup(<TopProducts products={null} days={7} />);
+    const empty = renderToStaticMarkup(<TopProducts products={[]} />);
+    const unavailable = renderToStaticMarkup(<TopProducts products={null} />);
     expect(empty).toContain(translations.en.crSalesEmpty);
     expect(unavailable).toContain(translations.en.crLoadErrorTitle.replaceAll("'", "&#x27;"));
     expect(empty).not.toContain("cr-top-products");

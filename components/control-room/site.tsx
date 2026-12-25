@@ -1,7 +1,6 @@
 "use client";
 
 import { ExternalLink, ScrollText } from "lucide-react";
-import Link from "next/link";
 
 import { AuditAction, AuditChange } from "@/components/control-room/audit";
 import { EmptyState, SectionGate, SectionPanel, StatusPill } from "@/components/control-room/shared";
@@ -21,12 +20,12 @@ const dashboards = [
 
 export function ControlRoomSite({ checks, audit }: { checks: SiteCheck[]; audit: SectionData<AuditEntry[]> }) {
   const { t, lang } = useLanguage();
+  const checkoutOpen = checks.some((check) => check.label === "crCheckCommerce" && check.value);
 
   return (
     <>
-      <p className="cms-notice">{t.crPaymentPending}</p>
-      <Link href="/admin/site/loading-preview" className="cms-link">Loading-state previews →</Link>
-      <SectionPanel id="cr-site-title" title="crSiteTitle" desc="crSiteDesc">
+      <SectionPanel page id="cr-site-title" title="crSiteTitle" desc="crSiteDesc">
+        {!checkoutOpen && <p className="crs-notice">{t.crPaymentPending}</p>}
         <ul className="cr-checks">
           {checks.map(({ label, value, kind }) => (
             <li key={label}>

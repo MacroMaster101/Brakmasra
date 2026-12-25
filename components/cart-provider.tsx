@@ -1,13 +1,15 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { MAX_LINE_QUANTITY } from "@/lib/catalog";
 import { cartCount, cartKey, parseStoredCart, withoutPurchased, type CartLine } from "@/lib/cart";
 
 type CartContextValue = {
   lines: CartLine[];
   count: number;
   hydrated: boolean;
-  add: (line: CartLine) => void;
+  /** False when the ten-per-item limit kept some out. */
+  add: (line: CartLine) => boolean;
   update: (index: number, quantity: number) => void;
   remove: (index: number) => void;
   /** Takes out what was paid for and keeps anything added since. */
@@ -58,12 +60,14 @@ export function CartProvider({ children, prices = [] }: { children: ReactNode; p
     lines: liveLines,
     count: cartCount(lines),
     hydrated,
-    add: (line) => setLines((current) => {
-      const index = current.findIndex((item) => item.productId === line.productId && item.size === line.size && item.color === line.color);
-      if (index < 0) return [...current, line];
-      return current.map((item, itemIndex) => itemIndex === index ? { ...item, quantity: Math.min(10, item.quantity + line.quantity) } : item);
-    }),
-    update: (index, quantity) => setLines((current) => current.map((line, itemIndex) => itemIndex === index ? { ...line, quantity: Math.max(1, Math.min(10, quantity)) } : line)),
+    add: (line) => {
+      const same = (item: CartLine) => item.productId === line.productId && item.size === line.size && item.color === line.color;
+      setLines((current) => current.some(same)
+        ? current.map((item) => same(item) ? { ...item, quantity: Math.min(MAX_LINE_QUANTITY, item.quantity + line.quantity) } : item)
+        : [...current, line]);
+      return (lines.find(same)?.quantity ?? 0) + line.quantity <= MAX_LINE_QUANTITY;
+    },
+    update: (index, quantity) => setLines((current) => current.map((line, itemIndex) => itemIndex === index ? { ...line, quantity: Math.max(1, Math.min(MAX_LINE_QUANTITY, quantity)) } : line)),
     remove: (index) => setLines((current) => current.filter((_, itemIndex) => itemIndex !== index)),
     removePurchased: (bought) => setLines((current) => withoutPurchased(current, bought)),
   }), [hydrated, lines, liveLines]);

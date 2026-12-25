@@ -6,6 +6,7 @@ import { resolveOrderStockAction, updateOrderAction } from "@/app/admin/store-ac
 import { orderStatusLabels } from "@/components/control-room/orders";
 import { ActionStatus, SectionGate, SectionPanel, StatusPill } from "@/components/control-room/shared";
 import { BackLink, Field, SaveBar, useCrForm } from "@/components/control-room/store-shared";
+import { EditorGuard } from "@/components/control-room/editor-guard";
 import { useLanguage } from "@/components/language-provider";
 import { formatMoney } from "@/lib/cart";
 import type { SectionData } from "@/lib/control-room-validation";
@@ -21,7 +22,7 @@ function OrderManageForm({ order, canManage, reset }: { order: AdminOrderDetail;
       <input type="hidden" name="publicId" value={order.publicId} />
       <input type="hidden" name="revision" value={order.updatedAt} />
       <fieldset className="crs-fieldset" disabled={!canManage || pending}>
-        <legend>{t.crsFulfilment}</legend>
+        <legend className="sr-only">{t.crsFulfilment}</legend>
           <div className="crs-section-fields">
         <div className="crs-grid">
           <Field label="crStatus" hint={order.paymentProvider ? "crsOrderOnlineHint" : "crsOrderStatusHint"}>
@@ -71,12 +72,13 @@ function OrderStockForm({ order }: { order: AdminOrderDetail }) {
 export function ControlRoomOrderDetail({ data, canManage }: { data: SectionData<AdminOrderDetail>; canManage: boolean }) {
   const { t, lang } = useLanguage();
   return (
-    <>
+    <EditorGuard>
       <BackLink href="/admin/orders" label="crsBackToOrders" />
       <SectionGate data={data}>
         {(order) => (
           <>
             <SectionPanel
+              page
               id="crs-order-title"
               title="crsOrderTitle"
               desc="crsOrderDesc"
@@ -112,12 +114,12 @@ export function ControlRoomOrderDetail({ data, canManage }: { data: SectionData<
                     <tbody>
                       {order.items.map((item) => (
                         <tr key={item.id}>
-                          <td data-label={t.crsProduct}>
+                          <td className="is-main">
                             <strong>{item.productName}</strong>
                             {item.variantLabel && <small className="crs-block">{item.variantLabel}</small>}
                           </td>
                           <td data-label={t.crsQuantity}>× {item.quantity}</td>
-                          <td data-label={t.crsPrice} className="is-end">{formatMoney(item.unitPriceMinor * item.quantity, order.currency)}</td>
+                          <td data-label={t.crsPrice} className="is-end"><span className="cr-amount">{formatMoney(item.unitPriceMinor * item.quantity, order.currency)}</span></td>
                         </tr>
                       ))}
                     </tbody>
@@ -150,6 +152,6 @@ export function ControlRoomOrderDetail({ data, canManage }: { data: SectionData<
           </>
         )}
       </SectionGate>
-    </>
+    </EditorGuard>
   );
 }

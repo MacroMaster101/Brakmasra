@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { RefreshCw } from "lucide-react";
-import { editorChanged } from "@/components/control-room/editor-dialog";
+import { editorChanged } from "@/components/control-room/editor-lifecycle";
 import { useLanguage } from "@/components/language-provider";
 import { automaticProductSlug } from "@/lib/product-address";
 

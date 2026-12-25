@@ -78,7 +78,7 @@ describe("Control Room overview for each role", () => {
   it("Web Dev sees everything, including site health, content drafts and activity", async () => {
     const html = await overviewHtml("web_dev");
     for (const loader of Object.values(loaders)) expect(loader).toHaveBeenCalled();
-    for (const text of [t.crStatTotalOrders, t.crKpiRevenue, t.crStatActiveSubscribers, t.crStatNewMessages, t.crTabProducts, t.crStatRoleHolders, t.crHealthTitle, t.crHealthContentDrafts, t.crActivityTitle, t.crsNewProduct, t.crTabContent]) {
+    for (const text of [t.crStatTotalOrders, t.crKpiRevenue, t.crStatActiveSubscribers, t.crStatNewMessages, t.crTabProducts, t.crStatRoleHolders, t.crHealthTitle, t.crHealthContentDrafts, t.crActivityTitle, t.crAccessAccounts]) {
       expect(html).toContain(text);
     }
   });
@@ -90,7 +90,7 @@ describe("Control Room overview for each role", () => {
     expect(loaders.listContentEntries).toHaveBeenCalled();
     expect(loaders.recentAuditLogs).not.toHaveBeenCalled();
     expect(html).toContain(t.crHealthNoPhotos);
-    expect(html).toContain(t.crsNewProduct);
+    expect(html).toContain(t.crAccessCatalog);
     expect(html).toContain(t.crHealthContentDrafts);
     expect(html).toContain('href="/admin/content"');
     for (const hidden of [t.crActivityTitle, 'href="/admin/site"']) expect(html).not.toContain(hidden);
@@ -106,6 +106,7 @@ describe("Control Room overview for each role", () => {
     }
     expect(html).toContain(t.crStatTotalOrders);
     expect(html).toContain(t.crStatNewMessages);
+    expect(html).toContain(t.crAccessCatalogView);
     for (const hidden of [t.crStatActiveSubscribers, t.crStatRoleHolders, t.crHealthTitle, t.crsNewProduct, 'href="/admin/products/new"', 'href="/admin/subscribers"', 'href="/admin/team"']) {
       expect(html).not.toContain(hidden);
     }

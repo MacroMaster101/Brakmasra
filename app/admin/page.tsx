@@ -20,7 +20,7 @@ import {
 import { can } from "@/lib/roles";
 import { catalogHealth } from "@/lib/store-admin";
 
-export const metadata: Metadata = { title: "Control Room", robots: noIndex };
+export const metadata: Metadata = { title: "Overview", robots: noIndex };
 export const dynamic = "force-dynamic";
 
 export default async function ControlRoomOverviewPage() {

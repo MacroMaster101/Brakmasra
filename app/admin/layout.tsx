@@ -11,7 +11,7 @@ import { ControlRoomHeader } from "@/components/control-room/control-room-header
 import { DashboardContent } from "@/components/control-room/dashboard-content";
 import { controlRoomSections } from "@/lib/control-room-validation";
 
-export const metadata: Metadata = { title: "Control Room", robots: noIndex };
+export const metadata: Metadata = { title: { default: "Control Room", template: "%s | Control Room" }, robots: noIndex };
 export const dynamic = "force-dynamic";
 
 export default async function ControlRoomLayout({ children, modal }: { children: React.ReactNode; modal?: React.ReactNode }) {
@@ -28,8 +28,8 @@ export default async function ControlRoomLayout({ children, modal }: { children:
     <DashboardNotifications>
     <DashboardShell>
       <DashboardToolbar member={member} unread={unread} />
-      <div className="page-shell cr-shell">
-        <ControlRoomHeader name={viewer.name} role={viewer.role} sections={controlRoomSections(viewer.role)} waitingReviews={waitingReviews} />
+      <div className="cr-shell">
+        <ControlRoomHeader role={viewer.role} sections={controlRoomSections(viewer.role)} waitingReviews={waitingReviews} unread={unread} />
         <DashboardContent>{children}</DashboardContent>
       </div>
       {modal}

@@ -80,6 +80,7 @@ export function AvatarEditor({ member, source }: AvatarEditorProps) {
   }
 
   function remove() {
+    setPickError(null);
     startTransition(async () => setState(await removeAvatarAction()));
   }
 

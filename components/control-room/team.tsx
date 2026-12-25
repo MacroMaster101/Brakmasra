@@ -8,6 +8,8 @@ import { changeRoleAction, findMemberAction, type ControlRoomActionState, type F
 import { ActionStatus, EmptyState, SectionGate, SectionPanel } from "@/components/control-room/shared";
 import { useLanguage } from "@/components/language-provider";
 import { RoleBadge, roleLabelKey } from "@/components/role-badge";
+import { AccessList } from "@/components/control-room/access-list";
+import { MEMBER_ROLES } from "@/lib/roles";
 import { choiceFromRole, type SectionData } from "@/lib/control-room-validation";
 
 export type TeamData = { members: FoundAccount[]; truncated: boolean };
@@ -42,7 +44,6 @@ function RoleChangeForm({ account, showCurrent = false }: { account: FoundAccoun
       <button className="button button-primary" type="submit" disabled={pending}>
         {pending ? t.crChangeRolePending : t.crChangeRoleIdle}
       </button>
-      <button className="button button-secondary" type="reset" disabled={pending}>{t.crResetSection}</button>
       <ActionStatus state={state} />
     </form>
   );
@@ -87,7 +88,7 @@ export function ControlRoomTeam({ viewerId, team }: { viewerId: string; team: Se
 
   return (
     <>
-      <SectionPanel id="cr-team-title" title="crTeamTitle" desc="crTeamDesc">
+      <SectionPanel page id="cr-team-title" title="crTeamTitle" desc="crTeamDesc">
         <SectionGate data={team}>
           {({ members, truncated }) => (
             <>
@@ -106,7 +107,7 @@ export function ControlRoomTeam({ viewerId, team }: { viewerId: string; team: Se
                     <tbody>
                       {members.map((member) => (
                         <tr key={member.id}>
-                          <td data-label={t.crName}>
+                          <td className="is-main">
                             <span>
                               <strong>{member.name}</strong>
                               {member.id === viewerId && <span className="cr-you"> {t.crYou}</span>}
@@ -133,6 +134,9 @@ export function ControlRoomTeam({ viewerId, team }: { viewerId: string; team: Se
         </SectionGate>
       </SectionPanel>
       <GiveRole />
+      <SectionPanel id="cr-roles-title" title="crRolesTitle" desc="crRolesDesc">
+        <div className="cr-roles">{MEMBER_ROLES.map((role) => <section key={role}><h3><RoleBadge role={role} /></h3><AccessList role={role} /></section>)}</div>
+      </SectionPanel>
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { products as catalog, type Product, type ProductCopy } from "@/data/products";
+import { optionKey } from "@/lib/product-options";
 import type { CartLine } from "@/lib/cart";
 import type { Language } from "@/lib/i18n";
 
@@ -31,13 +32,24 @@ export function productCopy(product: Product, lang: Language): ProductCopy {
   return localized ?? { description: product.description, fabric: product.fabric, care: product.care };
 }
 
+/** Pieces left of one size and colour. */
+export function variantStock(product: Product, size: string, color: string) {
+  return product.variantStock ? product.variantStock[optionKey(size, color)] ?? 0 : product.stock;
+}
+
+/** Pieces left of a size, in the chosen colour or, before one is chosen, in any colour. */
+export function sizeStock(product: Product, size: string, color: string) {
+  const colors = color || !product.colors.length ? [color] : product.colors;
+  return Math.max(...colors.map((item) => variantStock(product, size, item)));
+}
+
 export type VariantChoice = { size: string; color: string; quantity: number };
 
 /** Builds a cart line only for a real, photographed, in-stock variant; otherwise null. */
 export function toCartLine(product: Product, choice: VariantChoice): CartLine | null {
   const sizeOk = product.sizes.length ? product.sizes.includes(choice.size) : choice.size === "";
   const colorOk = product.colors.length ? product.colors.includes(choice.color) : choice.color === "";
-  const maxQuantity = Math.min(MAX_LINE_QUANTITY, product.stock);
+  const maxQuantity = Math.min(MAX_LINE_QUANTITY, variantStock(product, choice.size, choice.color));
   const quantityOk = Number.isInteger(choice.quantity) && choice.quantity >= 1 && choice.quantity <= maxQuantity;
   const image = product.images[0];
   if (!sizeOk || !colorOk || !quantityOk || !image) return null;

@@ -11,23 +11,35 @@ import { whatsappLink, withWhatsAppMessage } from "@/data/site";
 import { whatsappOrderMessage } from "@/lib/whatsapp-order";
 import { useLanguage } from "@/components/language-provider";
 import type { Product } from "@/data/products";
-import { MAX_LINE_QUANTITY, toCartLine } from "@/lib/catalog";
+import { MAX_LINE_QUANTITY, sizeStock, toCartLine } from "@/lib/catalog";
+import { colorLabel } from "@/lib/product-options";
 import { useWishlist } from "@/lib/wishlist";
 
 export function AddToCart({ product, chatOrders = false }: { product: Product; chatOrders?: boolean }) {
   const { add } = useCart();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const { currency, usdRate } = useCurrency();
   const router = useRouter();
   const quantityId = useId();
   const { slugs, toggle } = useWishlist();
-  const [result, setResult] = useState<"added" | "invalid" | null>(null);
+  const [result, setResult] = useState<"added" | "limit" | "invalid" | null>(null);
   const [size, setSize] = useState("");
   const [color, setColor] = useState(product.colors.length === 1 ? product.colors[0] : "");
   const [quantity, setQuantity] = useState("1");
-  const maxQuantity = Math.min(MAX_LINE_QUANTITY, product.stock);
+  const limitFor = (size: string, color: string) => Math.min(MAX_LINE_QUANTITY, size ? sizeStock(product, size, color) : product.stock);
+  const maxQuantity = limitFor(size, color);
 
-  if (maxQuantity < 1)
+  function choose(nextSize: string, nextColor: string) {
+    // A size that is sold out in the new colour can no longer be ordered, so it has to be picked again.
+    const kept = nextSize && sizeStock(product, nextSize, nextColor) < 1 ? "" : nextSize;
+    const limit = limitFor(kept, nextColor);
+    setSize(kept);
+    setColor(nextColor);
+    setQuantity((current) => (Number(current) > limit ? String(limit) : current));
+    setResult(null);
+  }
+
+  if (product.stock < 1)
     return <p className="product-stock-status">{t.shopSoldOut}</p>;
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -48,8 +60,7 @@ export function AddToCart({ product, chatOrders = false }: { product: Product; c
       window.open(withWhatsAppMessage(whatsappLink, message), "_blank", "noopener,noreferrer");
       return;
     }
-    add(line);
-    setResult("added");
+    setResult(add(line) ? "added" : "limit");
     if (submitter instanceof HTMLButtonElement && submitter.value === "checkout") router.push("/checkout");
   }
 
@@ -59,18 +70,19 @@ export function AddToCart({ product, chatOrders = false }: { product: Product; c
         <fieldset className="pdp-options">
           <legend>{t.cartSize}{size && <> <strong>{size}</strong></>}</legend>
           <div>
-            {product.sizes.map((size) => (
-              <label className="pdp-size" key={size}><input type="radio" name="size" value={size} required onChange={() => { setSize(size); setResult(null); }} /><span>{size}</span></label>
-            ))}
+            {product.sizes.map((option) => {
+              const soldOut = sizeStock(product, option, color) < 1;
+              return <label className="pdp-size" key={option} title={soldOut ? t.shopSoldOut : undefined}><input type="radio" name="size" value={option} checked={option === size} required disabled={soldOut} aria-label={soldOut ? `${option}, ${t.shopSoldOut}` : undefined} onChange={() => choose(option, color)} /><span>{option}</span></label>;
+            })}
           </div>
         </fieldset>
       )}
       {product.colors.length > 0 && (
         <fieldset className="pdp-options">
-          <legend>{t.cartColor}{color && <> <strong>{color}</strong></>}</legend>
+          <legend>{t.cartColor}{color && <> <strong>{colorLabel(color, lang)}</strong></>}</legend>
           <div>
             {product.colors.map((color) => (
-              <label className="pdp-color" key={color}><input type="radio" name="color" value={color} defaultChecked={product.colors.length === 1} required onChange={() => { setColor(color); setResult(null); }} /><span><i className={color.toLowerCase().includes("white") ? "is-white" : color.toLowerCase().includes("black") ? "is-black" : "is-neutral"} aria-hidden="true" />{color}</span></label>
+              <label className="pdp-color" key={color}><input type="radio" name="color" value={color} defaultChecked={product.colors.length === 1} required onChange={() => choose(size, color)} /><span><i className={color.toLowerCase().includes("white") ? "is-white" : color.toLowerCase().includes("black") ? "is-black" : "is-neutral"} aria-hidden="true" />{colorLabel(color, lang)}</span></label>
             ))}
           </div>
         </fieldset>
@@ -88,8 +100,8 @@ export function AddToCart({ product, chatOrders = false }: { product: Product; c
         ? <button className="button whatsapp-order" type="submit" name="intent" value="whatsapp"><WhatsAppIcon />{t.waOrderButton}</button>
         : <button className="button pdp-buy-now" type="submit" name="intent" value="checkout">{t.productBuyNow}</button>}
       <p className={`form-status${result === "invalid" ? " is-error" : ""}`} aria-live="polite">
-        {result === "invalid" ? t.cartAddInvalid : result === "added" ? t.cartAdded(product.name) : null}
-        {result === "added" && (
+        {result === "invalid" ? t.cartAddInvalid : result === "added" ? t.cartAdded(product.name) : result === "limit" ? t.cartAddLimit(MAX_LINE_QUANTITY) : null}
+        {(result === "added" || result === "limit") && (
           <>
             {" "}
             <Link className="text-link" href="/cart">

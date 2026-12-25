@@ -12,3 +12,10 @@ export function parseScrollPosition(value: string | null): number | null {
   const position = Number(value);
   return Number.isFinite(position) && position >= 0 ? position : null;
 }
+
+/** A link to the page already on screen: same address, and not to a section of it. */
+export function isSamePageLink(href: string, current: string) {
+  const link = new URL(href, current);
+  const page = new URL(current);
+  return !link.hash && link.origin === page.origin && link.pathname === page.pathname && link.search === page.search;
+}

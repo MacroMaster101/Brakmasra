@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Layers, Pencil, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, Layers, Plus } from "lucide-react";
 
 import { deleteCollectionAction, saveCollectionAction, saveCollectionSectionAction } from "@/app/admin/store-actions";
 import { productStatusLabels } from "@/components/control-room/products";
 import { EmptyState, SectionGate, SectionPanel, StatusPill } from "@/components/control-room/shared";
 import { BackLink, DeleteForm, Field, Notice, SaveBar, Toggle, useCrForm } from "@/components/control-room/store-shared";
-import { editorChanged } from "@/components/control-room/editor-dialog";
+import { editorChanged } from "@/components/control-room/editor-lifecycle";
 import { Resettable } from "@/components/control-room/resettable";
+import { EditorGuard } from "@/components/control-room/editor-guard";
 import { useLanguage } from "@/components/language-provider";
 import type { SectionData } from "@/lib/control-room-validation";
 import type { TextKey } from "@/lib/i18n";
@@ -26,6 +27,7 @@ export function ControlRoomCollections({ collections, canManage, notice }: {
   const { t } = useLanguage();
   return (
     <SectionPanel
+      page
       id="crs-collections-title"
       title="crsCollectionsTitle"
       desc="crsCollectionsDesc"
@@ -47,13 +49,13 @@ export function ControlRoomCollections({ collections, canManage, notice }: {
                   <th scope="col">{t.crsName}</th>
                   <th scope="col">{t.crStatus}</th>
                   <th scope="col" className="is-end">{t.crsProductCount}</th>
-                  {canManage && <th scope="col" className="is-end">{t.crsProductActions}</th>}
+                  <th aria-hidden="true" />
                 </tr>
               </thead>
               <tbody>
                 {list.map((collection) => (
-                  <tr key={collection.id}>
-                    <td data-label={t.crsName}>
+                  <tr key={collection.id} className="is-link">
+                    <td className="is-main">
                       <Link className="crs-row-link" href={`/admin/collections/${collection.id}`}>
                         <strong>{collection.name}</strong>
                         <small className="cr-mono">{collection.slug}</small>
@@ -65,7 +67,7 @@ export function ControlRoomCollections({ collections, canManage, notice }: {
                       </StatusPill>
                     </td>
                     <td data-label={t.crsProductCount} className="is-end">{collection.productIds.length}</td>
-                    {canManage && <td data-label={t.crsProductActions} className="is-end"><Link className="crs-edit-product" href={`/admin/collections/${collection.id}`} aria-label={`${t.crEditRecord}: ${collection.name}`}><Pencil size={16} aria-hidden="true" />{t.crEditRecord}</Link></td>}
+                    <td className="cr-row-go"><ChevronRight aria-hidden="true" /></td>
                   </tr>
                 ))}
               </tbody>
@@ -198,14 +200,15 @@ export function CollectionEditor({ data, canManage, notice }: {
 }) {
   const { t } = useLanguage();
   return (
-    <>
+    <EditorGuard>
       <BackLink href="/admin/collections" label="crsBackToCollections" />
       <SectionGate data={data}>
         {({ collection, products }) => (
           <SectionPanel
+            page
             id="crs-collection-title"
             title={collection ? (canManage ? "crsEditCollection" : "crsViewCollection") : "crsNewCollection"}
-            desc="crsCollectionFormDesc"
+            desc={canManage ? "crsCollectionFormDesc" : "crsViewOnly"}
           >
             <Notice text={notice} />
             {collection?.active && <Link className="cms-link" href={`/shop?collection=${collection.slug}`} target="_blank" rel="noopener">{t.navShop} ↗</Link>}
@@ -222,6 +225,6 @@ export function CollectionEditor({ data, canManage, notice }: {
           </SectionPanel>
         )}
       </SectionGate>
-    </>
+    </EditorGuard>
   );
 }

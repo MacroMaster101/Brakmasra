@@ -53,6 +53,12 @@
 /* ---- Floating buttons ---- */
 /* Wide screens have empty margins, so the chat button sits there and not on a product. */
 @media (min-width: 1560px) { .floating-actions { right: 24px; } }
+/* Narrower windows have no room beside the page, so the button gives way to the footer and the order form. */
+@media (max-width: 1559px) {
+  .floating-actions { transition: opacity .2s; }
+  .floating-actions.is-docked { opacity: 0; }
+  .floating-actions.is-docked > * { visibility: hidden; pointer-events: none; transition: visibility 0s .2s; }
+}
 /* On phones the music disc peeks out only as far as the page margin, clear of the words. */
 @media (max-width: 767px) {
   .music-player:not(.is-open) .music-toggle { width: 40px; height: 40px; margin-left: -50px; }
@@ -87,9 +93,9 @@
 }
 
 /* ---- Footer ---- */
-@media (max-width: 991px) {
+@media (max-width: 1023px) {
   .fashion-footer .footer-bottom { justify-content: center; }
-  .fashion-footer .footer-payment-note { text-align: center; }
+  .fashion-footer .footer-payment-note { margin-inline: 0; text-align: center; }
 }
 /* The signup form reaches the last row here, so the big wordmark gets a row of its own. */
 @media (max-width: 991px) {
@@ -255,7 +261,20 @@
   .mobile-drawer-login svg { flex: none; }
 }
 
+/* A field the browser scrolls to stops below the sticky header. */
+main :is(input, textarea, select) { scroll-margin-top: calc(var(--header) + 56px); }
+@media (max-width: 345px) {
+  html[lang="si"] .storefront-header .mobile-drawer-login { gap: 6px; padding-inline: 10px; font-size: 13px; }
+  html[lang="si"] .mobile-drawer-heading > a:first-child { font-size: 17px; }
+  html[lang="si"] .store-topbar p { white-space: normal; font-size: 11.5px; line-height: 1.35; text-align: center; }
+}
+
 /* ---- Tap targets ---- */
+:is(.brand, .pdp-breadcrumb a, .shop-breadcrumb a) { min-height: 24px; }
+:is(.pdp-breadcrumb, .shop-breadcrumb) a { display: inline-block; padding-block: 3px; margin-block: -3px; }
+.nav-count { min-width: 18px; height: 18px; font-size: 11px; }
+.catalog-search-control .search-field input { min-height: 44px; }
+.account-inline-link { display: inline-block; padding-block: 4px; margin-block: -4px; }
 /* The padding grows the area that answers a tap; the matching margin keeps the layout as it was. */
 .store-topbar p a { display: inline-block; padding-block: 8px; margin-block: -8px; }
 .product-card-info > a { display: block; padding-block: 5px; margin-block: -5px; }

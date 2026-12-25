@@ -1,5 +1,5 @@
 "use client";
-import { editorChanged } from "@/components/control-room/editor-dialog";
+import { editorChanged } from "@/components/control-room/editor-lifecycle";
 import { ProductAddressField } from "@/components/control-room/product-address-field";
 import { RoundedSelect } from "@/components/control-room/rounded-select";
 
@@ -17,6 +17,7 @@ import { DeleteForm, Field, SaveBar, Toggle, useCrForm } from "@/components/cont
 import { saveProductWithPhotos } from "@/lib/product-photo-upload";
 import { OptionPicker } from "@/components/control-room/option-picker";
 import { Resettable } from "@/components/control-room/resettable";
+import { compareSizes } from "@/lib/product-options";
 import { useLanguage } from "@/components/language-provider";
 import type { TextKey } from "@/lib/i18n";
 import type { AdminProduct } from "@/lib/store-admin";
@@ -65,7 +66,7 @@ function ProductFields({ product, canManage, canCustomizeAddress, section, reset
     ? saveProductSectionAction
     : product
       ? saveProductAction
-      : (previous, data) => saveProductWithPhotos(previous, data, photos.map(({ file }) => file), router.push));
+      : (previous, data) => saveProductWithPhotos(previous, data, photos.map(({ file }) => file), router.replace));
 
   const { usdRate } = useCurrency();
   const [currency, setCurrency] = useState<StoreCurrency>(parseCurrency(product?.currency));
@@ -255,7 +256,7 @@ function ProductFields({ product, canManage, canCustomizeAddress, section, reset
           <div className="crs-section-fields">
           <div className="crs-grid">
             <Field label="crsSizes" hint="crsSizesHint">
-              <OptionPicker name="sizes" value={sizes} onChange={(value) => editOptions({ sizes: value })} options={["XS", "S", "M", "L", "XL", "2XL", "3XL", "One size"]} maxLength={16} />
+              <OptionPicker name="sizes" value={sizes} onChange={(value) => editOptions({ sizes: parseList(value).sort(compareSizes).join(", ") })} options={["XS", "S", "M", "L", "XL", "2XL", "3XL", "One size"]} maxLength={16} />
             </Field>
             <Field label="crsColors" hint="crsColorsHint">
               <OptionPicker name="colors" value={colors} onChange={(value) => editOptions({ colors: value })} options={["Black", "White", "Washed black", "Grey", "Navy", "Brown", "Green", "Red", "Beige"]} maxLength={40} />

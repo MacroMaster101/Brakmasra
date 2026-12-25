@@ -410,18 +410,7 @@ textarea {
 .account-readonly-value,
 .account-order,
 .account-methods li,
-.account-code-step,
-.cr-sidebar,
-.cr-stat,
-.cr-empty,
-.cr-message,
-.cr-found,
-.cr-counts li,
-.cr-checks li,
-.crs-fieldset,
-.crs-stock-cell,
-.crs-order li,
-.cr-mobilebar-button {
+.account-code-step {
   background: var(--surface);
   border-color: var(--border);
   box-shadow: none;
@@ -432,12 +421,7 @@ textarea {
 }
 .account-form .auth-field input,
 .account-form .phone-control,
-.account-code-step .code-input input,
-.cr-inline-form select,
-.cr-find-form input,
-.crs-field :is(input, select, textarea),
-.crs-photo-alt input,
-.crs-stock-cell input {
+.account-code-step .code-input input {
   background: var(--background);
   color: var(--text);
   color-scheme: inherit;
@@ -462,21 +446,13 @@ textarea {
   color: var(--background);
   border-color: var(--text);
 }
-.account-panel-heading h2,
-.cr-panel-heading h2 {
+.account-panel-heading h2 {
   font-size: clamp(22px, 2.2vw, 30px);
   line-height: 1.35;
   font-weight: 700;
 }
 .account-panel-heading p,
-.account-code-step > p,
-.cr-panel-heading p,
-.cr-message-text,
-.cr-message-preview,
-.cr-empty p,
-.crs-danger p,
-.crs-import p,
-.crs-readonly {
+.account-code-step > p {
   font-size: 16px;
   line-height: 1.65;
 }
@@ -492,42 +468,15 @@ textarea {
 .account-order-status,
 .account-method-state,
 .account-form .auth-field-hint,
-.cr-stat small,
-.cr-stat-label,
-.cr-identity-label,
-.cr-nav-heading,
-.cr-message-meta dt,
-.cr-counts span,
-.cr-table th,
-.cr-table td::before,
-.cr-status,
-.cr-manage summary,
-.crs-facts dt,
-.crs-field small,
-.crs-toggle small,
-.crs-block,
-.crs-product-link small,
-.crs-row-link small,
 .avatar-editor-source {
   font-size: 14px;
   line-height: 1.5;
   letter-spacing: 0.02em;
 }
 .account-order strong,
-.account-order time,
-.cr-table,
-.cr-table td,
-.crs-facts dd,
-.crs-label {
+.account-order time {
   font-size: 16px;
   line-height: 1.5;
-}
-.crs-label {
-  color: var(--text);
-  font-weight: 600;
-}
-.cr-table td {
-  border-color: var(--border);
 }
 .account-method-icon {
   background: var(--surface-raised);
@@ -551,27 +500,6 @@ textarea {
 .account-form-status.is-success {
   color: var(--success-text);
 }
-.crs-photo,
-.crs-thumb {
-  background: var(--surface);
-}
-.crs-photo-cover {
-  color: #fff;
-}
-.crs-photo-caption,
-.cr-filter :is(a, button),
-.cr-nav a,
-.cr-nav-account,
-.cr-inline-form label > span,
-.cr-find-form label > span {
-  font-size: 15px;
-  line-height: 1.5;
-}
-.cr-sidebar-title,
-.cr-mobilebar-title h1 {
-  font-weight: 700;
-  line-height: 1.35;
-}
 .member-identity strong,
 .member-row {
   font-size: 16px;
@@ -584,35 +512,15 @@ textarea {
 .member-panel {
   max-width: calc(100vw - 32px);
 }
-.cr-manage .cr-inline-form {
-  max-width: 100%;
-}
-.cr-manage .cr-inline-form select {
-  min-width: 0;
-}
 .account-order-status.is-pending,
-.cr-status:is(.is-new, .is-pending, .is-no),
-.cr-action-status.is-error,
-.crs-out,
-.crs-danger-button,
 .avatar-editor-source,
 .member-row-logout,
 .nav-logout-button {
   color: var(--accent-bright);
 }
-.crs-danger-button:hover:not(:disabled),
 .member-row-logout:hover {
   color: var(--accent-bright);
   background: var(--surface-raised);
-}
-.crs-notice,
-.cr-status:is(.is-resolved, .is-paid, .is-fulfilled, .is-active, .is-yes) {
-  color: var(--success-text);
-  background: var(--success-surface);
-  border-color: var(--success-border);
-}
-.cr-counts .is-active strong {
-  color: var(--success-text);
 }
 .role-badge,
 .member-identity .role-badge {
@@ -632,36 +540,11 @@ textarea {
 }
 .role-badge.is-staff {
   color: var(--accent-bright);
+  background: color-mix(in srgb, var(--accent-bright) 8%, transparent);
 }
-.cr-mobilebar-button span {
-  overflow: visible;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.cr-mobilebar-button {
-  padding-block: 8px;
-}
-.crs-stock-cell,
-.crs-field,
-.crs-product-link,
-.crs-row-link {
-  min-width: 0;
-}
-.crs-facts dd,
 .account-readonly-value strong {
   overflow-wrap: anywhere;
 }
-.crs-fieldset legend {
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1.5;
-}
-.cr-note,
-.cr-action-status,
-.cr-audit-target,
-.cr-found-identity span,
-.crs-photo-alt,
-.crs-photo-cover,
 .avatar-editor-hint {
   font-size: 14px;
   line-height: 1.6;
@@ -883,13 +766,6 @@ textarea {
   .account-panel {
     padding: 20px;
   }
-  .cr-table tr {
-    background: var(--surface);
-    border-color: var(--border);
-  }
-  .cr-manage .cr-inline-form {
-    max-width: 100%;
-  }
   .fashion-footer .footer-grid {
     gap: 28px 20px;
   }
@@ -921,21 +797,6 @@ html[lang="si"]
   font-size: 16px;
   line-height: 1.5;
   font-weight: 650;
-}
-html[lang="si"]
-  :is(
-    .product-badge,
-    .eyebrow,
-    .product-category,
-    .result-count,
-    .account-tabs a,
-    .account-order span,
-    .role-badge,
-    .cr-table th,
-    .cr-table td::before
-  ) {
-  font-size: 14px;
-  line-height: 1.6;
 }
 html[lang="si"] .campaign-hero .campaign-copy :is(h1, h2) {
   line-height: 1.45;

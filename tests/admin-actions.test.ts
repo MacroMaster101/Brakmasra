@@ -7,7 +7,7 @@ vi.mock("@/lib/store", () => ({ CATALOG_TAG: "catalog" }));
 vi.mock("@/lib/control-room", () => ({ findAccountByEmail: vi.fn(), getAccountById: vi.fn() }));
 vi.mock("@/lib/features", () => ({ get authDemoMode() { return mocks.demo; } }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
-vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`REDIRECT:${path}`); } }));
+vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`REDIRECT:${path}`); }, RedirectType: { push: "push", replace: "replace" } }));
 import * as store from "@/app/admin/store-actions";
 import * as people from "@/app/admin/actions";
 const idle = { status: "idle" as const, message: "" };

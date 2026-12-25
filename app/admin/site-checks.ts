@@ -3,6 +3,7 @@ import "server-only";
 import type { SiteCheck } from "@/components/control-room/site";
 import { controlRoomConfigured } from "@/lib/control-room";
 import { authDemoMode, authEnabled, commerceEnabled, launchMode } from "@/lib/features";
+import { paymentSettings } from "@/lib/payment-settings";
 
 /** Setup facts for the Site page and the overview. Booleans only: no environment value ever leaves the server. */
 export function siteChecks(): SiteCheck[] {
@@ -19,7 +20,7 @@ export function siteChecks(): SiteCheck[] {
     { label: "crCheckRecoverySecret", value: (process.env.RECOVERY_SIGNING_SECRET?.length ?? 0) >= 32, kind: "configured" },
     { label: "crCheckAuth", value: authEnabled, kind: "switch" },
     { label: "crCheckLaunchMode", value: launchMode, kind: "switch" },
-    { label: "crCheckCommerce", value: commerceEnabled, kind: "switch" },
+    { label: "crCheckCommerce", value: commerceEnabled && Boolean(paymentSettings()), kind: "switch" },
     { label: "crCheckDemo", value: authDemoMode, kind: "switch" },
   ];
 }

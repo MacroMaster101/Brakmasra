@@ -37,6 +37,18 @@ export function validatePageCopy(id: ContentPageId, value: unknown, supabaseUrl?
   return result.data;
 }
 
+/** A page saved before its text fields changed: keeps what still fits and takes the rest from the current defaults. */
+function fitPageCopy(id: ContentPageId, value: unknown) {
+  const defaults = pageDefaults(id);
+  const saved = value && typeof value === "object" ? value as Record<string, unknown> : null;
+  const fit = (lang: "en" | "si") => {
+    const copy = saved?.[lang];
+    if (!copy || typeof copy !== "object") return copy;
+    return Object.fromEntries(Object.entries(defaults[lang]).map(([key, text]) => [key, Object.hasOwn(copy, key) ? (copy as Record<string, unknown>)[key] : text]));
+  };
+  return { en: fit("en"), si: fit("si") };
+}
+
 export type ContentDocument = {
   version: 1; draft: CopyValues | JournalPost; published: CopyValues | JournalPost | null; deleted: boolean;
 };
@@ -47,7 +59,7 @@ export function parseContentDocument(key: string, value: unknown, supabaseUrl?: 
   const validate = (input: unknown) => {
     if (key.startsWith("cms:page:")) {
       const page = pageDefinition(key.slice(9));
-      return page ? validatePageCopy(page.id, input, supabaseUrl) : null;
+      return page ? validatePageCopy(page.id, fitPageCopy(page.id, input), supabaseUrl) : null;
     }
     const post = postSchema.safeParse(input);
     return post.success && key === `cms:post:${post.data.slug}` && isContentImage(post.data.image, supabaseUrl) ? post.data : null;

@@ -95,14 +95,14 @@ export function BarChart({ points, title, empty, format, formatAxis = format, to
         </div>
         {secondary && <div className="cr-secondary-axis" aria-hidden="true"><span>{secondary.title}</span>{secondaryTotal > 0 && <><span>{secondaryMax}</span><span>{secondaryMax / 2}</span><span>0</span></>}</div>}
       </div>
-      <table className="sr-only">
+      <div className="sr-only"><table>
         <caption>{title}</caption>
         <tbody>
           {points.map((point) => (
             <tr key={point.day}><th scope="row">{formatDate(point.day, lang)}</th><td>{format(point.value)}</td>{secondary && <td>{secondary.title}: {secondaryValues.get(point.day) ?? 0}</td>}</tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </figure>
   );
 }
@@ -177,7 +177,7 @@ export function AreaChart({ points, title, empty, format, formatAxis = format, t
       </svg>
       {total === 0 && <p className="cr-chart-empty">{empty}</p>}
     </div><div className="cr-chart-days" aria-hidden="true">{ticks.map(index => <span key={index}>{formatShortDate(points[index].day, lang)}</span>)}</div></div></div>
-    <table className="sr-only"><caption>{title}</caption><tbody>{points.map(point => <tr key={point.day}><th scope="row">{formatDate(point.day, lang)}</th><td>{format(point.value)}</td></tr>)}</tbody></table>
+    <div className="sr-only"><table><caption>{title}</caption><tbody>{points.map(point => <tr key={point.day}><th scope="row">{formatDate(point.day, lang)}</th><td>{format(point.value)}</td></tr>)}</tbody></table></div>
   </figure>;
 }
 

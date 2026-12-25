@@ -192,7 +192,6 @@ function parseSignup(formData: FormData) {
   });
 }
 
-/** A password nobody knows, for an account whose real one isn't set yet. */
 /**
  * Creates the unconfirmed account and emails its code; also used to send a new
  * code. The typed password is not stored here: whoever asks for the code has not

@@ -15,7 +15,7 @@ import { AreaChart, DonutChart } from "@/components/control-room/charts";
 const t = translations.en;
 function frame(role: MemberRole) {
  const member = { name: "Sam Perera", email: "sam@example.com", initials: "SP", role, avatarUrl: null };
- return renderToStaticMarkup(<DashboardShell><DashboardToolbar member={member} unread={3} /><ControlRoomHeader name={member.name} role={role} sections={controlRoomSections(role)} /></DashboardShell>);
+ return renderToStaticMarkup(<DashboardShell><DashboardToolbar member={member} unread={3} /><ControlRoomHeader role={role} sections={controlRoomSections(role)} /></DashboardShell>);
 }
 describe("dashboard navigation and identity", () => {
  it("restricts search and create destinations to actual role permissions", () => {

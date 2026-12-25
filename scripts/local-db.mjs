@@ -176,6 +176,10 @@ Run the site against it with: npm run dev:local`);
       SUPABASE_SERVICE_ROLE_KEY: local.secret,
       DATABASE_URL: local.database,
       NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
+      // Local work never sends real email or reaches the real Stripe account.
+      EMAIL_PROVIDER_API_KEY: "",
+      STRIPE_SECRET_KEY: "",
+      STRIPE_WEBHOOK_SECRET: "",
       // "none" is no event, so Control Room > Events decides, as on the live site.
       BRAKMASRA_EVENT_PREVIEW: "none",
     },

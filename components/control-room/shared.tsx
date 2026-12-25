@@ -8,22 +8,25 @@ import { useLanguage } from "@/components/language-provider";
 import type { SectionData } from "@/lib/control-room-validation";
 import { localizeServerMessage, type TextKey } from "@/lib/i18n";
 
-export function SectionPanel({ id, title, desc, actions, children }: {
+/** A titled block. `page` marks the one that names the page: its heading sits on the page, not in a card. */
+export function SectionPanel({ id, title, desc, actions, children, page = false }: {
   id: string;
   title: TextKey;
-  desc: TextKey;
+  desc?: TextKey;
+  page?: boolean;
   actions?: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useLanguage();
+  const Heading = page ? "h1" : "h2";
   return (
-    <section className="panel cr-panel" aria-labelledby={id}>
-      <header className="cr-panel-heading">
+    <section className={page ? "cr-section" : "cr-panel"} aria-labelledby={id}>
+      <header className={page ? "cr-page-head" : "cr-panel-heading"}>
         <div>
-          <h2 id={id}>{t[title]}</h2>
-          <p>{t[desc]}</p>
+          <Heading id={id}>{t[title]}</Heading>
+          {desc && <p>{t[desc]}</p>}
         </div>
-        {actions}
+        {actions && <div className="cr-head-actions">{actions}</div>}
       </header>
       {children}
     </section>

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { HomeView } from "@/components/home-view";
 import { JsonLd } from "@/components/json-ld";
 import { ItemReviews, ReviewsSection } from "@/components/reviews-section";
@@ -9,11 +8,12 @@ import { authEnabled, commerceEnabled } from "@/lib/features";
 import { getCurrentMember } from "@/lib/member";
 import { getApprovedReviews, getLatestItemReviews, getOwnReview } from "@/lib/review-store";
 import { reviewAccountName } from "@/lib/reviews";
-import { homeJsonLd, pageMetadata } from "@/lib/seo";
+import { localizedMetadata } from "@/lib/page-seo";
+import { homeJsonLd } from "@/lib/seo";
 import { getActiveEvent } from "@/lib/site-event-state";
 import { getCatalog } from "@/lib/store";
 
-export const metadata: Metadata = pageMetadata({ path: "/" });
+export const generateMetadata = () => localizedMetadata({ path: "/" }, { description: "BRAKMASRA නිල වෙළඳසැල, ශ්‍රී ලංකාවෙන්. අභිරහස් ගමන් සහ හොල්මන් ස්ථානවලින් පණ ලද කළු සහ සුදු ඕවර්සයිස් ග්‍රැෆික් ටී-ෂර්ට්." });
 
 export default async function Home() {
   const [products, activeEvent, shopReviews, itemReviews, member] = await Promise.all([

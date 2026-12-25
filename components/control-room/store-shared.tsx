@@ -8,7 +8,7 @@ import type { ControlRoomActionState } from "@/app/admin/actions";
 import { ActionStatus } from "@/components/control-room/shared";
 import { useDashboardNotify } from "@/components/control-room/notifications";
 import { ConfirmDialog } from "@/components/control-room/confirm-dialog";
-import { editorReset, formIdentity, useEditorLifecycle } from "@/components/control-room/editor-dialog";
+import { editorReset, formIdentity, useEditorLifecycle } from "@/components/control-room/editor-lifecycle";
 import { useLanguage } from "@/components/language-provider";
 import type { TextKey } from "@/lib/i18n";
 
@@ -103,7 +103,7 @@ export function SaveBar({ pending, state, canManage, label = "crSave", onReset }
   onReset?: () => void;
 }) {
   const { t } = useLanguage();
-  if (!canManage) return <p className="crs-readonly">{t.crsViewOnly}</p>;
+  if (!canManage) return null;
   return (
     <div className="crs-savebar">
       <button className="button button-primary" type="submit" disabled={pending}>

@@ -8,11 +8,16 @@ export function ConfirmDialog({ title, question, confirmLabel, onCancel, onConfi
   const id = useId();
   useEffect(() => {
     const dialog = ref.current;
+    const opener = document.activeElement;
     dialog?.showModal();
     const release = lockPageScroll();
-    return () => { dialog?.close(); release(); };
+    return () => {
+      dialog?.close();
+      release();
+      requestAnimationFrame(() => { if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true }); });
+    };
   }, []);
-  return <dialog className="cms-confirm" ref={ref} aria-labelledby={`${id}-title`} aria-describedby={`${id}-question`} onCancel={(event) => { event.preventDefault(); onCancel(); }} onClick={(event) => {
+  return <dialog className="cms-confirm" ref={ref} aria-labelledby={`${id}-title`} aria-describedby={`${id}-question`} onCancel={(event) => { event.preventDefault(); onCancel(); }} onClose={(event) => { if (!event.currentTarget.open) onCancel(); }} onClick={(event) => {
     if (event.target !== event.currentTarget) return;
     const box = event.currentTarget.getBoundingClientRect();
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onCancel();

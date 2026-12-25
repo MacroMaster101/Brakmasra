@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { RoundedSelect } from "@/components/control-room/rounded-select";
+import { colorLabel } from "@/lib/product-options";
 import { useCurrency } from "@/components/currency-provider";
 import { parseCurrency } from "@/lib/currency";
 import { formatMoney } from "@/lib/cart";
@@ -13,7 +14,7 @@ import { useLanguage } from "@/components/language-provider";
 import { CheckoutLoadingState } from "@/components/loading-states";
 import { attemptBody, checkoutAttempt, currentAttempt, readAttempt, rememberOrder } from "@/lib/checkout-attempt";
 import { localizeServerMessage } from "@/lib/i18n";
-import { cartSubtotalInCurrency } from "@/lib/cart-currency";
+import { cartSubtotalInCurrency, isConverted } from "@/lib/cart-currency";
 import { WhatsAppOrder } from "@/components/whatsapp-order";
 
 export function CheckoutHeader({ chatOrders = false }: { chatOrders?: boolean }) {
@@ -29,38 +30,41 @@ export function CheckoutHeader({ chatOrders = false }: { chatOrders?: boolean })
   );
 }
 
+function EmptyCheckout() {
+  const { t } = useLanguage();
+  return (
+    <section className="checkout-form panel" aria-labelledby="empty-checkout-title">
+      <h2 id="empty-checkout-title">{t.cartEmptyTitle}</h2>
+      <p>{t.cartEmptyDesc}</p>
+      <Link className="button button-primary" href="/shop">{t.cartVisitShop}</Link>
+    </section>
+  );
+}
+
 /** Stands in for the payment form while card payment is not set up. */
 export function ChatCheckout() {
   const { hydrated, lines } = useCart();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const { currency, usdRate } = useCurrency();
   if (!hydrated) return <CheckoutLoadingState embedded />;
+  if (!lines.length) return <EmptyCheckout />;
   const total = cartSubtotalInCurrency(lines, currency, usdRate);
 
   return (
     <section className="checkout-form panel" aria-labelledby="chat-checkout-title">
       <h2 id="chat-checkout-title">{t.waOrderTitle}</h2>
-      {lines.length ? (
-        <>
-          <p>{t.waOrderDesc}</p>
-          <ul className="chat-order-lines">
-            {lines.map((line) => (
-              <li key={`${line.productId}-${line.size}-${line.color}`}>
-                <span><strong>{line.name}</strong>{[line.size, line.color].filter(Boolean).join(" / ")}</span>
-                <span>×{line.quantity}</span>
-              </li>
-            ))}
-          </ul>
-          {total !== null && <div className="checkout-quote"><span>{t.checkoutQuoteTotal}</span><strong>{formatMoney(total, currency)}</strong></div>}
-          <p className="checkout-quote-note">{t.waOrderNote}</p>
-          <WhatsAppOrder lines={lines} />
-        </>
-      ) : (
-        <>
-          <p>{t.cartEmptyDesc}</p>
-          <Link className="button button-primary" href="/shop">{t.cartVisitShop}</Link>
-        </>
-      )}
+      <p>{t.waOrderDesc}</p>
+      <ul className="chat-order-lines">
+        {lines.map((line) => (
+          <li key={`${line.productId}-${line.size}-${line.color}`}>
+            <span><strong>{line.name}</strong>{[line.size, colorLabel(line.color, lang)].filter(Boolean).join(" / ")}</span>
+            <span>×{line.quantity}</span>
+          </li>
+        ))}
+      </ul>
+      {total !== null && <div className="checkout-quote"><span>{t.checkoutQuoteTotal}</span><strong>{lines.some((line) => isConverted(line, currency)) ? "≈ " : ""}{formatMoney(total, currency)}</strong></div>}
+      <p className="checkout-quote-note">{t.waOrderNote}</p>
+      <WhatsAppOrder lines={lines} />
     </section>
   );
 }
@@ -130,6 +134,7 @@ export function CheckoutForm({ memberEmail, cancelled = false }: { memberEmail?:
   }
 
   if (!hydrated) return <CheckoutLoadingState embedded />;
+  if (!lines.length) return <EmptyCheckout />;
 
   return (
     <form className="checkout-form panel" onSubmit={submit}>

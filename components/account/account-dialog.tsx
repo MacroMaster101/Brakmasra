@@ -32,8 +32,13 @@ function OpenDialog({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const dialog = dialogRef.current;
+    const opener = document.activeElement;
     if (!dialog?.open) dialog?.showModal();
-    return lockPageScroll();
+    const release = lockPageScroll();
+    return () => {
+      release();
+      requestAnimationFrame(() => { if (opener instanceof HTMLElement && opener.isConnected && !document.querySelector("dialog[open]")) opener.focus({ preventScroll: true }); });
+    };
   }, []);
 
   useEffect(() => { dialogRef.current?.scrollTo({ top: 0 }); }, [pathname]);

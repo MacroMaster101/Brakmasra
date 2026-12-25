@@ -44,10 +44,10 @@ describe("Control Room overview", () => {
     expect(html).not.toContain(translations.en.crStatActiveSubscribers);
   });
 
-  it("keeps the shortcuts when live data is unavailable", () => {
+  it("still explains the role when live data is unavailable", () => {
     const html = renderToStaticMarkup(createElement(ControlRoomOverview, { name: "Sam", role: "staff", data: { kind: "preview" } }));
     expect(html).toContain(translations.en.crPreviewTitle);
-    expect(html).toContain(translations.en.crQuickTitle);
+    expect(html).toContain(translations.en.crAccessTitle);
     expect(html).not.toContain("cr-health");
   });
 });

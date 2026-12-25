@@ -1,7 +1,7 @@
 "use client";
 import { Children, isValidElement, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown } from "lucide-react";
-import { editorChanged } from "@/components/control-room/editor-dialog";
+import { editorChanged } from "@/components/control-room/editor-lifecycle";
 
 type OptionProps = { value?: string | number; disabled?: boolean; children?: ReactNode };
 type Choice = { value: string; label: string; disabled: boolean };
@@ -41,15 +41,19 @@ export function RoundedSelect({ id, name, value, defaultValue, disabled, childre
     if (!open || !menu || !trigger.current) return;
     menu.showPopover();
     const position = () => {
-      const anchor = trigger.current!.getBoundingClientRect();
+      // The page is enlarged on very large screens. Rects are in screen pixels, but styles and sizes are not.
+      const zoom = menu.currentCSSZoom || 1;
+      const box = trigger.current!.getBoundingClientRect();
+      const anchor = { left: box.left / zoom, top: box.top / zoom, bottom: box.bottom / zoom, width: box.width / zoom };
+      const view = { width: innerWidth / zoom, height: innerHeight / zoom };
       const edge = 12;
-      const below = innerHeight - anchor.bottom - edge - 6;
+      const below = view.height - anchor.bottom - edge - 6;
       const above = anchor.top - edge - 6;
       const down = below >= Math.min(280, menu.scrollHeight) || below >= above;
       const height = Math.min(280, Math.max(100, down ? below : above));
-      menu.style.width = `${Math.min(anchor.width, innerWidth - edge * 2)}px`;
+      menu.style.width = `${Math.min(anchor.width, view.width - edge * 2)}px`;
       menu.style.maxHeight = `${height}px`;
-      menu.style.left = `${Math.max(edge, Math.min(anchor.left, innerWidth - menu.offsetWidth - edge))}px`;
+      menu.style.left = `${Math.max(edge, Math.min(anchor.left, view.width - menu.offsetWidth - edge))}px`;
       menu.style.top = `${down ? anchor.bottom + 6 : Math.max(edge, anchor.top - Math.min(menu.scrollHeight, height) - 6)}px`;
     };
     position();

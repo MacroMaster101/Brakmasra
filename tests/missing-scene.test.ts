@@ -51,7 +51,7 @@ describe("404 and error scenes", () => {
 
   it("uses the same scene, with 500 numerals, for broken pages", () => {
     route.pathname = "/admin/orders";
-    const html = renderToStaticMarkup(createElement(ErrorPage, { reset: () => {} }));
+    const html = renderToStaticMarkup(createElement(ErrorPage, { retry: () => {} }));
     expect(html).toContain('class="storefront-not-found"');
     expect(html).toContain(t.errorTitle);
     expect(html).toContain(t.errorAdminDesc);

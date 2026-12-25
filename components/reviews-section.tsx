@@ -3,7 +3,7 @@
 import { BadgeCheck, Star, Upload } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { startTransition, useActionState, useState, useTransition, type ChangeEvent, type CSSProperties, type FormEvent } from "react";
+import { startTransition, useActionState, useRef, useState, useTransition, type ChangeEvent, type CSSProperties, type FormEvent } from "react";
 
 import { uploadAvatarAction } from "@/app/account/avatar-actions";
 import { deleteOwnReviewAction, saveReviewAction, type ReviewActionState } from "@/app/shop/review-actions";
@@ -192,7 +192,7 @@ function ReviewText({ body }: { body: string }) {
 function ReviewCard({ review, product }: { review: PublicReview; product?: Pick<ItemReview, "productName" | "productSlug" | "productImage"> }) {
   const { t, lang } = useLanguage();
   return (
-    <li className="review-card">
+    <li className="review-card" tabIndex={-1}>
       <div className="review-author">
         <ReviewAvatar id={review.id} photo={review.photo} />
         <div>
@@ -272,6 +272,9 @@ export function ReviewsSection({ product, reviews, reviewer, canWrite }: {
   const { t } = useLanguage();
   const [shown, setShown] = useState(PAGE);
   const taken = new Set(reviews?.items.map((review) => review.photo));
+  const list = useRef<HTMLUListElement>(null);
+  // The button may be gone after the last page, so the keyboard moves to the first new review.
+  const showMore = () => { setShown(shown + PAGE); requestAnimationFrame(() => (list.current?.children[shown] as HTMLElement | undefined)?.focus({ preventScroll: true })); };
   const showFewer = () => { setShown(PAGE); document.getElementById("reviews")?.scrollIntoView(); };
   const back = product ? `/shop/${product.slug}#reviews` : "/#reviews";
   return (
@@ -290,9 +293,9 @@ export function ReviewsSection({ product, reviews, reviewer, canWrite }: {
             <Link className="button button-primary" href={`/login?next=${encodeURIComponent(back)}`}>{t.reviewSignIn}</Link>
           </div>)}
       </div>
-      {reviews && reviews.items.length > 0 && <ul className="review-list">{reviews.items.slice(0, shown).map((review) => <ReviewCard key={review.id} review={review} />)}</ul>}
+      {reviews && reviews.items.length > 0 && <ul className="review-list" ref={list}>{reviews.items.slice(0, shown).map((review) => <ReviewCard key={review.id} review={review} />)}</ul>}
       {reviews && reviews.items.length > PAGE && <div className="review-paging">
-        {reviews.items.length > shown && <button className="button button-secondary" type="button" onClick={() => setShown(shown + PAGE)}>{t.reviewsShowMore}</button>}
+        {reviews.items.length > shown && <button className="button button-secondary" type="button" onClick={showMore}>{t.reviewsShowMore}</button>}
         {shown > PAGE && <button className="button button-secondary" type="button" onClick={showFewer}>{t.reviewsShowFewer}</button>}
       </div>}
     </section>

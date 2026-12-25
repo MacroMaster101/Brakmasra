@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { PackagePlus, Pencil, Plus, Shirt } from "lucide-react";
+import { ChevronRight, PackagePlus, Plus, Shirt } from "lucide-react";
 
 import { importStarterProductsAction } from "@/app/admin/store-actions";
 import { ActionStatus, EmptyState, SectionGate, SectionPanel, StatusPill } from "@/components/control-room/shared";
@@ -44,6 +44,7 @@ export function ControlRoomProducts({ products, canManage, notice }: {
 
   return (
     <SectionPanel
+      page
       id="crs-products-title"
       title="crsProductsTitle"
       desc="crsProductsDesc"
@@ -64,7 +65,7 @@ export function ControlRoomProducts({ products, canManage, notice }: {
             </>
           )
           : (
-            <table className="cr-table crs-products">
+            <table className="cr-table">
               <thead>
                 <tr>
                   <th scope="col">{t.crsProduct}</th>
@@ -72,13 +73,13 @@ export function ControlRoomProducts({ products, canManage, notice }: {
                   <th scope="col">{t.crsStock}</th>
                   <th scope="col">{t.crsUpdated}</th>
                   <th scope="col" className="is-end">{t.crsPrice}</th>
-                  {canManage && <th scope="col" className="is-end">{t.crsProductActions}</th>}
+                  <th aria-hidden="true" />
                 </tr>
               </thead>
               <tbody>
                 {list.map((product) => (
-                  <tr key={product.id}>
-                    <td data-label={t.crsProduct}>
+                  <tr key={product.id} className="is-link">
+                    <td className="is-main">
                       <Link className="crs-product-link" href={`/admin/products/${product.id}`}>
                         <span className="crs-thumb" aria-hidden="true">
                           {/* eslint-disable-next-line @next/next/no-img-element -- stored WebP or a local file; list thumbnails skip the optimizer. */}
@@ -104,16 +105,9 @@ export function ControlRoomProducts({ products, canManage, notice }: {
                       {product.updatedAt && <time dateTime={product.updatedAt}>{formatDate(product.updatedAt, lang)}</time>}
                     </td>
                     <td data-label={t.crsPrice} className="is-end">
-                      <strong>{formatMoney(product.priceMinor, product.currency)}</strong>{product.compareAtMinor && product.compareAtMinor > product.priceMinor && <del className="cr-price-before">{formatMoney(product.compareAtMinor, product.currency)}</del>}
+                      <span className="cr-amount"><strong>{formatMoney(product.priceMinor, product.currency)}</strong>{product.compareAtMinor && product.compareAtMinor > product.priceMinor && <del className="cr-price-before">{formatMoney(product.compareAtMinor, product.currency)}</del>}</span>
                     </td>
-                    {canManage && (
-                      <td data-label={t.crsProductActions} className="is-end">
-                        <Link className="crs-edit-product" href={`/admin/products/${product.id}`} aria-label={`${t.crsEditProduct}: ${product.name}`}>
-                          <Pencil size={16} aria-hidden="true" />
-                          {t.crsEditProduct}
-                        </Link>
-                      </td>
-                    )}
+                    <td className="cr-row-go"><ChevronRight aria-hidden="true" /></td>
                   </tr>
                 ))}
               </tbody>

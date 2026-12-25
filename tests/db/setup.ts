@@ -10,7 +10,10 @@ import { vi } from "vitest";
 const url = process.env.SUPABASE_URL ?? "";
 const database = process.env.DATABASE_URL ?? "";
 for (const address of [url, database]) {
-  if (!address || !["127.0.0.1", "localhost"].includes(new URL(address).hostname)) {
+  // The database driver also takes a host from the query, and that one wins.
+  const local = address && ["127.0.0.1", "localhost"].includes(new URL(address).hostname)
+    && ![...new URL(address).searchParams.keys()].some((name) => /^host(addr)?$/i.test(name));
+  if (!local) {
     throw new Error("These tests only run against the local test database. Use: npm run test:db");
   }
 }

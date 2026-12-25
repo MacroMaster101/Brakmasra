@@ -132,6 +132,11 @@ body:has(#drop-alerts) .site-footer.fashion-footer { margin-top: -1px; border-to
   #drop-alerts .newsletter-form :is(.consent, .form-status) { grid-column: 1 / -1; margin: 0; }
   #drop-alerts .form-status:empty { display: none; }
 }
+/* The Sinhala button is wide, so it takes its own row until the box has room for both. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  html[lang="si"] #drop-alerts .newsletter-form { grid-template-columns: minmax(0, 1fr); }
+  html[lang="si"] #drop-alerts .newsletter-form .button { grid-area: auto; justify-self: start; }
+}
 /* The home page already ends with a sign-up form, so the footer does not repeat it. */
 body:has(#drop-alerts) .footer-newsletter { display: none; }
 @media (min-width: 1024px) {

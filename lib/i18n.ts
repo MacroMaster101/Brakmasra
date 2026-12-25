@@ -1,3 +1,5 @@
+import { RETURN_DAYS } from "@/data/store-policy";
+
 export type Language = "en" | "si";
 
 export const LANGUAGE_COOKIE = "brakmasra_lang";
@@ -53,7 +55,7 @@ const en = {
   storeCustomerService: "Customer support",
   storeCustomerServiceDesc: "Questions about the collection? Our team is here to help.",
   storeReturns: "Returns & refunds",
-  storeReturnsDesc: "Ask us about returns before you confirm an order.",
+  storeReturnsDesc: `Return an unworn item within ${RETURN_DAYS} days of receiving it.`,
   storeOriginalDesign: "Original designs",
   storeOriginalDesignDesc: "Artwork inspired by the stories and places behind BRAKMASRA.",
   storeDelivery: "Delivery updates",
@@ -1203,7 +1205,7 @@ const si: TranslationDictionary = {
   storeCustomerService: "පාරිභෝගික සහාය",
   storeCustomerServiceDesc: "එකතුව ගැන ප්‍රශ්න තිබේද? අපේ කණ්ඩායම උදව් කිරීමට සූදානම්.",
   storeReturns: "ආපසු භාරදීම් සහ මුදල් ආපසු ගෙවීම්",
-  storeReturnsDesc: "ඇණවුමක් තහවුරු කිරීමට පෙර ආපසු භාරදීම් ගැන අපෙන් අසන්න.",
+  storeReturnsDesc: `නොපැළඳි භාණ්ඩයක් ලැබී දින ${RETURN_DAYS}ක් ඇතුළත ආපසු භාරදෙන්න.`,
   storeOriginalDesign: "මුල් කලා නිර්මාණ",
   storeOriginalDesignDesc: "BRAKMASRA පිටුපස කතා සහ ස්ථානවලින් ආභාසය ලැබූ කලාව.",
   storeDelivery: "බෙදාහැරීමේ තොරතුරු",

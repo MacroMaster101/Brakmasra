@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/json-ld";
 import { JournalArticle } from "@/components/journal-view";
 import { journalPosts } from "@/data/journal";
 import { getPublicContent } from "@/lib/content";
-import { pageMetadata } from "@/lib/seo";
+import { articleJsonLd, breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -19,5 +20,10 @@ export default async function BlogArticlePage({ params }: Props) {
   const slug = (await params).slug;
   const post = (await getPublicContent()).posts.find((item) => item.slug === slug);
   if (!post) notFound();
-  return <JournalArticle post={post} />;
+  return (
+    <>
+      <JsonLd data={[articleJsonLd(post), breadcrumbJsonLd([{ name: "Journal", path: "/blog" }, { name: post.copy.en.title, path: `/blog/${post.slug}` }])]} />
+      <JournalArticle post={post} />
+    </>
+  );
 }

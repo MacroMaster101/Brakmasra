@@ -1,3 +1,4 @@
+import { RETURN_DAYS } from "@/data/store-policy";
 import type { Language } from "@/lib/i18n";
 
 /*
@@ -8,7 +9,7 @@ import type { Language } from "@/lib/i18n";
   Inline links use [label](/path) for pages on this site, or
   [label](mailto:address) for the support inbox.
 */
-export const LEGAL_UPDATED = "2026-12-23";
+export const LEGAL_UPDATED = "2026-12-25";
 
 export type LegalBlock = { type: "p"; text: string } | { type: "list"; items: string[] };
 export type LegalSection = { id: string; title: string; blocks: LegalBlock[] };
@@ -295,7 +296,8 @@ const termsEn: LegalDocument = {
       title: "Products and orders",
       blocks: [
         { type: "p", text: "You can send us an order on WhatsApp. Sending the message does not charge you and does not confirm the order: we confirm stock, delivery, and payment with you in the chat first. Card payment on this site is not open yet." },
-        { type: "p", text: "Product images, descriptions, sizes, and prices may change until your order is confirmed. We have not published written terms for delivery, returns, and refunds yet, so please ask us about them in the chat before you confirm an order." },
+        { type: "p", text: "Product images, descriptions, sizes, and prices may change until your order is confirmed. Delivery in Sri Lanka usually takes 2 to 4 days after we confirm your order. We tell you the delivery cost in the chat before you confirm." },
+        { type: "p", text: `You can return an unworn item within ${RETURN_DAYS} days of receiving it. Before you send it back, contact us on WhatsApp or at [support@brakmasra.com](mailto:support@brakmasra.com) to agree how to return it and who pays the courier. This does not limit any rights the law gives you, for example if an item is faulty.` },
       ],
     },
     {
@@ -393,7 +395,8 @@ const termsSi: LegalDocument = {
       title: "භාණ්ඩ සහ ඇණවුම්",
       blocks: [
         { type: "p", text: "ඔබට WhatsApp හරහා අපට ඇණවුමක් එවිය හැක. පණිවිඩය එවීමෙන් ඔබගෙන් මුදල් අය නොවන අතර ඇණවුම තහවුරු වන්නේද නැත: අපි පළමුව තොග, බෙදාහැරීම සහ ගෙවීම කතාබහේදී ඔබ සමඟ තහවුරු කරමු. මෙම වෙබ් අඩවියේ කාඩ්පත් ගෙවීම් තවමත් විවෘත නැත." },
-        { type: "p", text: "ඔබගේ ඇණවුම තහවුරු වන තෙක් භාණ්ඩවල රූප, විස්තර, ප්‍රමාණ සහ මිල වෙනස් විය හැක. බෙදාහැරීම, ආපසු භාරදීම් සහ මුදල් ආපසු ගෙවීම් පිළිබඳ ලිඛිත නියම අපි තවමත් පළ කර නැත. එබැවින් ඇණවුමක් තහවුරු කිරීමට පෙර කරුණාකර ඒවා ගැන කතාබහේදී අපෙන් අසන්න." },
+        { type: "p", text: "ඔබගේ ඇණවුම තහවුරු වන තෙක් භාණ්ඩවල රූප, විස්තර, ප්‍රමාණ සහ මිල වෙනස් විය හැක. ශ්‍රී ලංකාව තුළ බෙදාහැරීමට සාමාන්‍යයෙන් ඔබගේ ඇණවුම තහවුරු කිරීමෙන් පසු දින 2ත් 4ත් අතර කාලයක් ගතවේ. ඔබ තහවුරු කිරීමට පෙර බෙදාහැරීමේ ගාස්තුව කතාබහේදී අපි දන්වමු." },
+        { type: "p", text: `නොපැළඳි භාණ්ඩයක් ලැබී දින ${RETURN_DAYS}ක් ඇතුළත ඔබට එය ආපසු භාරදිය හැක. එය ආපසු එවීමට පෙර, එවන ආකාරය සහ කුරියර් ගාස්තුව ගෙවන්නේ කවුදැයි එකඟ වීමට WhatsApp හරහා හෝ [support@brakmasra.com](mailto:support@brakmasra.com) වෙත අප අමතන්න. භාණ්ඩයක දෝෂයක් තිබීම වැනි අවස්ථාවල නීතියෙන් ඔබට ලැබෙන අයිතිවාසිකම් මෙයින් සීමා නොවේ.` },
       ],
     },
     {

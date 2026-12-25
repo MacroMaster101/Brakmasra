@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { HomeView } from "@/components/home-view";
+import { JsonLd } from "@/components/json-ld";
 import { ItemReviews, ReviewsSection } from "@/components/reviews-section";
 import { officialProfiles } from "@/data/site";
 import { homeProducts } from "@/lib/catalog";
@@ -16,21 +16,15 @@ import { getCatalog } from "@/lib/store";
 export const metadata: Metadata = pageMetadata({ path: "/" });
 
 export default async function Home() {
-  const [requestHeaders, products, activeEvent, shopReviews, itemReviews, member] = await Promise.all([
-    headers(), getCatalog(), getActiveEvent(), getApprovedReviews(null, 24), getLatestItemReviews(), getCurrentMember(),
+  const [products, activeEvent, shopReviews, itemReviews, member] = await Promise.all([
+    getCatalog(), getActiveEvent(), getApprovedReviews(null, 24), getLatestItemReviews(), getCurrentMember(),
   ]);
   const own = member && shopReviews ? await getOwnReview(null, member.id) : null;
   const shopItems = withDrawings(shopReviews?.items ?? []);
-  const nonce = requestHeaders.get("x-nonce") ?? undefined;
-  const jsonLd = homeJsonLd(officialProfiles);
 
   return (
     <>
-      <script
-        nonce={nonce}
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
-      />
+      <JsonLd data={homeJsonLd(officialProfiles)} />
       <HomeView products={homeProducts(products)} commerceEnabled={commerceEnabled} activeEvent={activeEvent}
         reviews={shopReviews && <div className="home-reviews">
           <div className="page-shell"><ReviewsSection product={null} reviews={{ ...shopReviews, items: shopItems }} canWrite={authEnabled && own !== undefined}

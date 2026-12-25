@@ -3,13 +3,14 @@ import { RoundedSelect } from "@/components/control-room/rounded-select";
 import { startTransition, useCallback, useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
-import { ArrowUpRight, FileText, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowUpRight, ChevronRight, FileText, Plus, Search, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { saveContentAction } from "@/app/admin/content-actions";
 import { SectionGate, ActionStatus } from "@/components/control-room/shared";
 import { useCrForm } from "@/components/control-room/store-shared";
 import { ConfirmDialog } from "@/components/control-room/confirm-dialog";
-import { editorChanged, editorReset, formIdentity, EditorDialog } from "@/components/control-room/editor-dialog";
+import { EditorDialog } from "@/components/control-room/editor-dialog";
+import { editorChanged, editorReset, formIdentity } from "@/components/control-room/editor-lifecycle";
 import { CONTENT_PAGES, PAGE_IMAGES, pageFieldGroup, mergePageSection, fieldLabel, pageDefaults, type ContentPageId, type CopyValues } from "@/lib/content-fields";
 import type { ContentEntry } from "@/lib/content";
 import type { SectionData } from "@/lib/control-room-validation";
@@ -40,7 +41,7 @@ const blankPost = (): JournalPost => ({ slug: "", category: "style", image: "/im
 
 type ContentProductChoice = { slug: string; name: string; image: string | null };
 
-function Editor({ entry, pageId, starter, onClose, onSaved, products }: { entry?: ContentEntry; pageId?: ContentPageId; starter?: JournalPost; onClose: () => void; onSaved: (key: string, message: string) => void; products: ContentProductChoice[] }) {
+function Editor({ entry, pageId, starter, onSaved, products }: { entry?: ContentEntry; pageId?: ContentPageId; starter?: JournalPost; onSaved: (key: string, message: string) => void; products: ContentProductChoice[] }) {
   const router = useRouter();
   const imageList = useId();
   const images = [...new Set([...Object.values(PAGE_IMAGES).flatMap(value => Object.values(value ?? {})), ...journalPosts.map(post => post.image), ...products.flatMap(product => product.image ? [product.image] : [])])];
@@ -77,13 +78,6 @@ function Editor({ entry, pageId, starter, onClose, onSaved, products }: { entry?
     }
     return result;
   });
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
-  const close = () => { if (dirty) setConfirmation({ question: "Discard your unsaved edits?", run: onClose }); else onClose(); };
   const editPost = (patch: Partial<JournalPost>) => { setPost((value) => ({ ...value, ...patch })); };
   const editArticle = (field: string, value: unknown) => { setPost((current) => ({ ...current, copy: { ...current.copy, [lang]: { ...current.copy[lang], [field]: value } } })); };
   const confirmMutation = (event: React.FormEvent<HTMLFormElement>) => {
@@ -99,10 +93,9 @@ function Editor({ entry, pageId, starter, onClose, onSaved, products }: { entry?
     }
     onSubmit(event);
   };
-  return <section className="cms-editor panel">
-    <header className="cms-heading"><div><button className="cms-back" type="button" onClick={close}>← All content</button><h2>{page?.name ?? (entry || starter ? "Edit story" : "New story")}</h2>
-      <p>{page ? "Edit website text in English and Sinhala. Save a draft to review, then publish when ready." : "Write a story, select a cover, and publish it to the journal. Both languages are required."}</p></div>
-      {(page || entry?.document.published) && <Link href={page?.path ?? `/blog/${post.slug}`} target="_blank" rel="noopener" className="cms-link">View page <ArrowUpRight size={16} /></Link>}</header>
+  return <section className="cms-editor">
+    <header className="cms-heading"><p>{page ? "Edit website text in English and Sinhala. Save a draft to review, then publish when ready." : "Write a story, select a cover, and publish it to the journal. Both languages are required."}</p>
+      {(page || entry?.document.published) && <Link href={page?.path ?? `/blog/${post.slug}`} target="_blank" rel="noopener" className="cr-link">View page <ArrowUpRight size={16} /></Link>}</header>
     <div className="cms-toolbar"><div className="cms-language" role="group" aria-label="Editing language"><button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")}>English</button><button type="button" aria-pressed={lang === "si"} onClick={() => setLang("si")}>සිංහල</button></div>
       {page && <label className="cms-search"><Search size={18} /><input aria-label="Find a text field" placeholder="Find text or a field…" value={query} onChange={(event) => setQuery(event.target.value)} /></label>}</div>
     <form action={formAction} onSubmit={confirmMutation}>
@@ -151,7 +144,7 @@ function TrashRestore({ entry }: { entry: ContentEntry }) {
   const { state, formAction, pending, onSubmit } = useCrForm(saveContentAction);
   const router = useRouter();
   useEffect(() => { if (state.status === "success") router.refresh(); }, [state, router]);
-  return <form action={formAction} onSubmit={onSubmit}><input type="hidden" name="key" value={entry.key} /><input type="hidden" name="revision" value={entry.revision} /><button type="submit" name="intent" value="restore" className="cms-link" disabled={pending}>Restore draft</button><ActionStatus state={state} /></form>;
+  return <form action={formAction} onSubmit={onSubmit}><input type="hidden" name="key" value={entry.key} /><input type="hidden" name="revision" value={entry.revision} /><button type="submit" name="intent" value="restore" className="cr-link" disabled={pending}>Restore draft</button><ActionStatus state={state} /></form>;
 }
 
 function ReadyManager({ entries, products }: { entries: ContentEntry[]; products: ContentProductChoice[] }) {
@@ -165,15 +158,16 @@ function ReadyManager({ entries, products }: { entries: ContentEntry[]; products
   const closeEditor = () => { setSelected(null); setNotice(""); };
   return <>
     {selected && <EditorDialog title={selected.page ? CONTENT_PAGES.find(page => page.id === selected.page)?.name ?? "Website content" : selected.fresh ? "New story" : "Edit story"} onClose={closeEditor}>
-      {notice && <p className="cms-notice" role="status">{notice}</p>}
-      <Editor key={selected.page ?? selected.post ?? "new"} entry={entry} pageId={selected.page} starter={starter} products={products} onSaved={saved} onClose={closeEditor} />
+      {notice && <p className="crs-notice" role="status">{notice}</p>}
+      {/* A new story keeps its form until the saved copy arrives, or the fields would go blank. */}
+      <Editor key={selected.page ?? (entry || starter ? selected.post : "new")} entry={entry} pageId={selected.page} starter={starter} products={products} onSaved={saved} />
     </EditorDialog>}
-    {notice && <p className="cms-notice" role="status">{notice}</p>}
-    <section className="panel cms-manager"><header className="cms-heading"><div><h2>Website content</h2><p>Your current layouts, with editable text in both languages. Drafts stay private until you publish.</p></div></header>
-      <div className="cms-page-list">{CONTENT_PAGES.map((page) => { const saved = entries.find((item) => item.key === `cms:page:${page.id}`); return <button type="button" key={page.id} onClick={() => setSelected({ page: page.id })}><FileText size={20} /><span><strong>{page.name}</strong><small>{page.path}</small></span><em>{saved?.document.published ? "Published" : saved ? "Draft saved" : "Default content"}</em><span aria-hidden="true">→</span></button>; })}</div>
+    {notice && <p className="crs-notice" role="status">{notice}</p>}
+    <section className="cr-section cms-manager"><header className="cr-page-head"><div><h1>Website content</h1><p>Your current layouts, with editable text in both languages. Drafts stay private until you publish.</p></div></header>
+      <div className="cms-page-list">{CONTENT_PAGES.map((page) => { const saved = entries.find((item) => item.key === `cms:page:${page.id}`); return <button type="button" key={page.id} onClick={() => setSelected({ page: page.id })}><FileText size={20} /><span><strong>{page.name}</strong><small>{page.path}</small></span><em>{saved?.document.published ? "Published" : saved ? "Draft saved" : "Default content"}</em><ChevronRight className="cms-go" aria-hidden="true" /></button>; })}</div>
     </section>
-    <section className="panel cms-manager"><header className="cms-heading"><div><h2>Journal stories</h2><p>Create, edit, publish, unpublish or restore a story.</p></div><button className="button button-primary" type="button" onClick={() => setSelected({ fresh: true })}><Plus size={18} /> New story</button></header>
-      <div className="cms-page-list">{[...allPosts.values()].map((post) => { const saved = entries.find((item) => item.key === `cms:post:${post.slug}`); return <div className="cms-post-row" key={post.slug}>{saved?.document.deleted ? <><span><strong>{post.copy.en.title}</strong><small>In trash</small></span><TrashRestore key={saved.revision} entry={saved} /></> : <button type="button" onClick={() => setSelected({ post: post.slug })}><FileText size={20} /><span><strong>{post.copy.en.title}</strong><small>/blog/{post.slug}</small></span><em>{saved ? saved.document.published ? "Published" : "Draft" : "Published"}</em><span aria-hidden="true">→</span></button>}</div>; })}</div>
+    <section className="cr-panel cms-manager"><header className="cms-heading"><div><h2>Journal stories</h2><p>Create, edit, publish, unpublish or restore a story.</p></div><button className="button button-primary" type="button" onClick={() => setSelected({ fresh: true })}><Plus size={18} /> New story</button></header>
+      <div className="cms-page-list">{[...allPosts.values()].map((post) => { const saved = entries.find((item) => item.key === `cms:post:${post.slug}`); return <div className="cms-post-row" key={post.slug}>{saved?.document.deleted ? <><span><strong>{post.copy.en.title}</strong><small>In trash</small></span><TrashRestore key={saved.revision} entry={saved} /></> : <button type="button" onClick={() => setSelected({ post: post.slug })}><FileText size={20} /><span><strong>{post.copy.en.title}</strong><small>/blog/{post.slug}</small></span><em>{saved ? saved.document.published ? "Published" : "Draft" : "Published"}</em><ChevronRight className="cms-go" aria-hidden="true" /></button>}</div>; })}</div>
     </section>
   </>;
 }

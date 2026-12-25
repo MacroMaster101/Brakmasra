@@ -63,7 +63,7 @@ export function ControlRoomReviews({ filter, about, reviews, canDelete }: {
   ];
 
   return (
-    <SectionPanel id="cr-reviews-title" title="crReviewsTitle" desc="crReviewsDesc">
+    <SectionPanel page id="cr-reviews-title" title="crReviewsTitle" desc="crReviewsDesc">
       <nav className="cr-filter" aria-label={t.crReviewsAboutLabel}>
         {subjects.map(({ value, label }) => (
           <Link key={value} href={reviewsHref(filter, value)} aria-current={value === about ? "page" : undefined} scroll={false}>{t[label]}</Link>

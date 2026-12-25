@@ -24,6 +24,8 @@ export type Product = {
   fabric: string;
   care: string[];
   stock: number;
+  /** Pieces left for each size and colour, by `optionKey`. Without it only the total is known. */
+  variantStock?: Record<string, number>;
   category?: ProductCategory;
   badge?: "NEW" | "LIMITED" | "BEST SELLER" | "SALE";
   preview?: boolean;

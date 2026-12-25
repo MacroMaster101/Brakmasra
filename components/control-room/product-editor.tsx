@@ -1,5 +1,6 @@
 "use client";
 
+import { EditorGuard } from "@/components/control-room/editor-guard";
 import { ProductForm } from "@/components/control-room/product-form";
 import { ProductPhotos } from "@/components/control-room/product-photos";
 import { SectionGate, SectionPanel } from "@/components/control-room/shared";
@@ -16,15 +17,16 @@ export function ProductEditor({ data, canManage, canCustomizeAddress = false, no
   notice: TextKey | null;
 }) {
   return (
-    <>
+    <EditorGuard>
       <BackLink href="/admin/products" label="crsBackToProducts" />
       <SectionGate data={data}>
         {(product) => (
           <>
             <SectionPanel
+              page
               id="crs-product-title"
               title={product ? (canManage ? "crsEditProduct" : "crsViewProduct") : "crsNewProduct"}
-              desc={product ? "crsEditProductDesc" : "crsNewProductDesc"}
+              desc={!canManage ? "crsViewOnly" : product ? "crsEditProductDesc" : "crsNewProductDesc"}
             >
               <Notice text={notice} />
               {/* Stable identity keeps unsaved work in other sections during a save. */}
@@ -36,6 +38,6 @@ export function ProductEditor({ data, canManage, canCustomizeAddress = false, no
           </>
         )}
       </SectionGate>
-    </>
+    </EditorGuard>
   );
 }

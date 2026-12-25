@@ -3,12 +3,13 @@ import { RoundedSelect } from "@/components/control-room/rounded-select";
 
 import Link from "next/link";
 import { useState } from "react";
-import { Pencil, Plus, TicketPercent } from "lucide-react";
+import { ChevronRight, Plus, TicketPercent } from "lucide-react";
 
 import { deleteDiscountAction, saveDiscountAction } from "@/app/admin/store-actions";
 import { EmptyState, SectionGate, SectionPanel, StatusPill } from "@/components/control-room/shared";
 import { BackLink, DeleteForm, Field, Notice, SaveBar, Toggle, useCrForm } from "@/components/control-room/store-shared";
 import { Resettable } from "@/components/control-room/resettable";
+import { EditorGuard } from "@/components/control-room/editor-guard";
 import { useLanguage } from "@/components/language-provider";
 import { formatMoney } from "@/lib/cart";
 import type { SectionData } from "@/lib/control-room-validation";
@@ -54,6 +55,7 @@ export function ControlRoomDiscounts({ discounts, canManage, notice }: {
 
   return (
     <SectionPanel
+      page
       id="crs-discounts-title"
       title="crsDiscountsTitle"
       desc="crsDiscountsDesc"
@@ -77,15 +79,15 @@ export function ControlRoomDiscounts({ discounts, canManage, notice }: {
                   <th scope="col">{t.crsDates}</th>
                   <th scope="col">{t.crsUsageLimit}</th>
                   <th scope="col" className="is-end">{t.crsDiscountValue}</th>
-                  {canManage && <th scope="col" className="is-end">{t.crsProductActions}</th>}
+                  <th aria-hidden="true" />
                 </tr>
               </thead>
               <tbody>
                 {list.map((discount) => {
                   const state = stateLabels[discountState(discount, now)];
                   return (
-                    <tr key={discount.id}>
-                      <td data-label={t.crsCode}>
+                    <tr key={discount.id} className="is-link">
+                      <td className="is-main">
                         <Link className="crs-row-link cr-mono" href={`/admin/discounts/${discount.id}`}>
                           <strong>{discount.code}</strong>
                         </Link>
@@ -94,7 +96,7 @@ export function ControlRoomDiscounts({ discounts, canManage, notice }: {
                       <td data-label={t.crsDates}>{dateRange(discount, lang, t.crsAlways)}</td>
                       <td data-label={t.crsUsageLimit}>{discount.usageLimit ?? t.crsUnlimited}</td>
                       <td data-label={t.crsDiscountValue} className="is-end"><strong>{discountValue(discount)}</strong></td>
-                      {canManage && <td data-label={t.crsProductActions} className="is-end"><Link className="crs-edit-product" href={`/admin/discounts/${discount.id}`} aria-label={`${t.crEditRecord}: ${discount.code}`}><Pencil size={16} aria-hidden="true" />{t.crEditRecord}</Link></td>}
+                      <td className="cr-row-go"><ChevronRight aria-hidden="true" /></td>
                     </tr>
                   );
                 })}
@@ -161,14 +163,15 @@ function DiscountForm({ discount, canManage, reset }: { discount: AdminDiscount 
 export function DiscountEditor({ data, canManage }: { data: SectionData<AdminDiscount | null>; canManage: boolean }) {
   const { t } = useLanguage();
   return (
-    <>
+    <EditorGuard>
       <BackLink href="/admin/discounts" label="crsBackToDiscounts" />
       <SectionGate data={data}>
         {(discount) => (
           <SectionPanel
+            page
             id="crs-discount-title"
             title={discount ? (canManage ? "crsEditDiscount" : "crsViewDiscount") : "crsNewDiscount"}
-            desc="crsDiscountFormDesc"
+            desc={canManage ? "crsDiscountFormDesc" : "crsViewOnly"}
           >
             <Resettable key={discount?.id ?? "new"}>{reset => <DiscountForm discount={discount} canManage={canManage} reset={reset} />}</Resettable>
             {discount && canManage && (
@@ -183,6 +186,6 @@ export function DiscountEditor({ data, canManage }: { data: SectionData<AdminDis
           </SectionPanel>
         )}
       </SectionGate>
-    </>
+    </EditorGuard>
   );
 }

@@ -7,7 +7,7 @@ import { ArrowLeft, LayoutDashboard, RotateCcw } from "lucide-react";
 import { useLanguage } from "@/components/language-provider";
 import { MissingScene } from "@/components/missing-scene";
 
-export default function ErrorPage({ reset }: { reset: () => void }) {
+export default function ErrorPage({ retry }: { retry: () => void }) {
   const { t } = useLanguage();
   const pathname = usePathname() ?? "";
   // Only signed-in staff can reach a Control Room page far enough to hit an error there.
@@ -15,7 +15,7 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
 
   return (
     <MissingScene code="500" title={t.errorTitle} desc={admin ? t.errorAdminDesc : t.errorDesc}>
-      <button className="button button-primary" type="button" onClick={reset}>
+      <button className="button button-primary" type="button" onClick={() => retry()}>
         <RotateCcw aria-hidden="true" />
         {t.errorRetry}
       </button>

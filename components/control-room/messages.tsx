@@ -89,7 +89,6 @@ function MessageStatusForm({ id, status }: { id: string; status: MessageStatus }
       <button className="button button-secondary" type="submit" disabled={pending}>
         {pending ? t.crSaving : t.crSaveStatus}
       </button>
-      <button className="button button-secondary" type="reset" disabled={pending}>{t.crResetSection}</button>
       <ActionStatus state={state} />
     </form>
   );
@@ -103,7 +102,7 @@ export function ControlRoomMessages({ filter, messages, canDelete }: {
   const { t, lang } = useLanguage();
 
   return (
-    <SectionPanel id="cr-messages-title" title="crMessagesTitle" desc="crMessagesDesc">
+    <SectionPanel page id="cr-messages-title" title="crMessagesTitle" desc="crMessagesDesc">
       <StatusFilter current={filter} />
       <SectionGate data={messages}>
         {(list) => (list.length === 0

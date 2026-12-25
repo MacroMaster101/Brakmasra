@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Download, MailX } from "lucide-react";
+import { Download, Info, MailX } from "lucide-react";
 
 import { deleteSubscriberAction } from "@/app/admin/actions";
 
@@ -44,6 +44,7 @@ export function ControlRoomSubscribers({ data, canManage }: { data: SectionData<
 
   return (
     <SectionPanel
+      page
       id="cr-subscribers-title"
       title="crSubscribersTitle"
       desc="crSubscribersDesc"
@@ -74,7 +75,7 @@ export function ControlRoomSubscribers({ data, canManage }: { data: SectionData<
                 ))}
               </ul>
             )}
-            <p className="cms-notice">{t.crSubscribersWaitlistNote}</p>
+            <p className="cr-note"><Info aria-hidden="true" /><span>{t.crSubscribersWaitlistNote}</span></p>
             {canManage && <RemoveByEmail />}
             {subscribers.length === 0
               ? <EmptyState icon={MailX} title="crSubscribersEmpty" desc="crSubscribersEmptyDesc" />
@@ -91,7 +92,7 @@ export function ControlRoomSubscribers({ data, canManage }: { data: SectionData<
                   <tbody>
                     {subscribers.map((subscriber) => (
                       <tr key={subscriber.id}>
-                        <td data-label={t.accountEmail} className="cr-break">{subscriber.email}</td>
+                        <td className="is-main cr-break">{subscriber.email}</td>
                         <td data-label={t.crStatus}>
                           <StatusPill tone={subscriber.status}>{t[statusLabels[subscriber.status]]}</StatusPill>
                         </td>

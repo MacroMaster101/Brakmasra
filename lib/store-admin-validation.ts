@@ -33,6 +33,14 @@ export function slugify(value: string) {
     .replace(/-+$/g, "");
 }
 
+const tooMuch = "Amounts can be 1,000,000 at most.";
+
+/** A well-written amount that is over the limit, so the reply can say so. */
+function isOverLimit(value: string) {
+  const cleaned = value.replace(/,/g, "").trim();
+  return /^\d+(\.\d{1,2})?$/.test(cleaned) && Number(cleaned) * 100 > MAX_PRICE_MINOR;
+}
+
 /** A two-decimal currency amount to integer minor units; null for invalid input. */
 export function parseMoney(value: string): number | null {
   const cleaned = value.replace(/,/g, "").trim();
@@ -99,7 +107,7 @@ const productFields = z
     alternatePrice: z.string().default("").transform((value, context) => {
       if (!value.trim()) return null;
       const minor = parseMoney(value);
-      if (minor === null || minor <= 0) { context.addIssue({ code: "custom", message: "Enter a custom price greater than zero, with up to two decimal places." }); return z.NEVER; }
+      if (minor === null || minor <= 0) { context.addIssue({ code: "custom", message: isOverLimit(value) ? tooMuch : "Enter a custom price greater than zero, with up to two decimal places." }); return z.NEVER; }
       return minor;
     }),
     discountKind: z.enum(SALE_DISCOUNT_KINDS).default("none"),
@@ -107,7 +115,7 @@ const productFields = z
     price: z.string().transform((value, context) => {
       const minor = parseMoney(value);
       if (minor === null) {
-        context.addIssue({ code: "custom", message: "Enter a price in the selected currency, with up to two decimal places." });
+        context.addIssue({ code: "custom", message: isOverLimit(value) ? tooMuch : "Enter a price in the selected currency, with up to two decimal places." });
         return z.NEVER;
       }
       return minor;
@@ -277,7 +285,7 @@ export const discountSchema = z
       if (value === null) context.addIssue({ code: "custom", message: "Enter a percentage from 1 to 100.", path: ["value"] });
     } else {
       value = parseMoney(discount.value);
-      if (!value) context.addIssue({ code: "custom", message: "Enter an amount in rupees, like 500.", path: ["value"] });
+      if (!value) context.addIssue({ code: "custom", message: isOverLimit(discount.value) ? tooMuch : "Enter an amount in rupees, like 500.", path: ["value"] });
     }
     if (discount.startsAt && discount.endsAt && discount.endsAt <= discount.startsAt) {
       context.addIssue({ code: "custom", message: "The end date must be after the start date.", path: ["endsAt"] });

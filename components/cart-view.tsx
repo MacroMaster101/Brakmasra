@@ -8,7 +8,8 @@ import { useLanguage } from "@/components/language-provider";
 import { CartLoadingState } from "@/components/loading-states";
 import { priceInCurrency } from "@/lib/product-pricing";
 import { cartCount, type CartLine } from "@/lib/cart";
-import { cartSubtotalInCurrency } from "@/lib/cart-currency";
+import { cartSubtotalInCurrency, isConverted } from "@/lib/cart-currency";
+import { colorLabel } from "@/lib/product-options";
 import { MAX_LINE_QUANTITY } from "@/lib/catalog";
 import { useCurrency } from "@/components/currency-provider";
 import { CurrencyConversionNote } from "@/components/currency-switcher";
@@ -22,7 +23,7 @@ export function CartView({ chatOrders = false }: { chatOrders?: boolean }) {
   return (
     <section className="store-cart" aria-labelledby="cart-title">
       <header className="cart-heading">
-        <div><h1 id="cart-title">{t.cartTitle}</h1>{hydrated && lines.length > 0 && <p role="status">{t.cartItemCount(cartCount(lines))}</p>}</div>
+        <div><h1 id="cart-title" tabIndex={-1}>{t.cartTitle}</h1>{hydrated && lines.length > 0 && <p role="status">{t.cartItemCount(cartCount(lines))}</p>}</div>
         {hydrated && lines.length > 0 && <Link href="/shop">{t.wishlistContinue}<ArrowRight aria-hidden="true" /></Link>}
       </header>
       {!hydrated ? (
@@ -44,13 +45,21 @@ export function CartView({ chatOrders = false }: { chatOrders?: boolean }) {
 type CartState = ReturnType<typeof useCart>;
 
 function CartLines({ lines, update, remove, chatOrders }: Pick<CartState, "lines" | "update" | "remove"> & { chatOrders: boolean }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const { formatPrice, currency = "LKR", usdRate = null } = useCurrency();
   const subtotal = cartSubtotalInCurrency(lines, currency, usdRate);
-  const total = subtotal === null ? t.cartCurrencyUnavailable : formatPrice(subtotal, currency);
+  const total = subtotal === null ? t.cartCurrencyUnavailable : `${lines.some((line) => isConverted(line, currency)) ? "≈ " : ""}${formatPrice(subtotal, currency)}`;
   const lineTotal = (line: CartLine) => {
     const unit = priceInCurrency(line.unitPrice, line.currency, currency, usdRate, line.prices);
-    return unit === null ? formatPrice(line.unitPrice * line.quantity, line.currency) : formatPrice(unit * line.quantity, currency);
+    return unit === null ? formatPrice(line.unitPrice * line.quantity, line.currency) : `${isConverted(line, currency) ? "≈ " : ""}${formatPrice(unit * line.quantity, currency)}`;
+  };
+  // The pressed button goes away with its row, so the keyboard moves to the next one, or to the title.
+  const removeAt = (index: number) => {
+    remove(index);
+    requestAnimationFrame(() => {
+      const buttons = document.querySelectorAll<HTMLElement>(".cart-remove");
+      (buttons[Math.min(index, buttons.length - 1)] ?? document.getElementById("cart-title"))?.focus();
+    });
   };
 
   return (
@@ -63,7 +72,7 @@ function CartLines({ lines, update, remove, chatOrders }: Pick<CartState, "lines
               <Link className="cart-item-photo" href={`/shop/${encodeURIComponent(line.slug)}`} aria-label={line.name}><Image src={line.image} alt="" fill sizes="(max-width: 767px) 88px, 104px" /></Link>
               <div className="cart-item-copy">
                 <Link href={`/shop/${encodeURIComponent(line.slug)}`}><h2>{line.name}</h2></Link>
-                <p>{[line.size, line.color].filter(Boolean).join(" / ")}</p>
+                <p>{[line.size, colorLabel(line.color, lang)].filter(Boolean).join(" / ")}</p>
                 <span className="cart-unit-mobile">{formatPrice(line.unitPrice, line.currency, line.prices)}</span>
               </div>
             </div>
@@ -84,7 +93,7 @@ function CartLines({ lines, update, remove, chatOrders }: Pick<CartState, "lines
               <span className="cart-cell-label">{t.cartLineTotal}</span>
               <strong>{lineTotal(line)}</strong>
             </div>
-            <button className="cart-remove" type="button" onClick={() => remove(index)} aria-label={t.cartRemove(line.name)}><Trash2 aria-hidden="true" /></button>
+            <button className="cart-remove" type="button" onClick={() => removeAt(index)} aria-label={t.cartRemove(line.name)}><Trash2 aria-hidden="true" /></button>
           </article>
         ))}
       </div>

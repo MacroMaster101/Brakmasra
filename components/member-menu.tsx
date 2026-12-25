@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown, Inbox, LayoutDashboard, LogIn, LogOut, Package, Settings, Sparkles, UserRound, type LucideIcon } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogIn, LogOut, Package, Settings, Sparkles, UserRound, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
@@ -37,7 +37,7 @@ export function MemberMenu({ member, variant = "store" }: { member: MemberSummar
   const [open, setOpen] = useState(false);
   const { t } = useLanguage();
   const pathname = usePathname();
-  const links = variant === "dashboard" ? [...memberNav.filter(item => item.href !== "/account/orders"), ...(can(member.role, "view_messages") ? [{ href: "/admin/messages", labelKey: "crTabMessages" as const }] : []), ...(can(member.role, "manage_site") ? [{ href: "/admin/site", labelKey: "crTabSite" as const }] : [])] : memberNav;
+  const links = variant === "dashboard" ? memberNav.filter((item) => item.href !== "/account/orders") : memberNav;
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -127,7 +127,7 @@ export function MemberMenu({ member, variant = "store" }: { member: MemberSummar
               </>
             )}
             {links.map(({ href, labelKey }) => {
-              const Icon = href === "/admin/messages" ? Inbox : href === "/admin/site" ? Settings : memberNavIcons[href] ?? UserRound;
+              const Icon = memberNavIcons[href] ?? UserRound;
               return (
                 <Link
                   key={href}

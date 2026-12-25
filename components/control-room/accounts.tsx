@@ -105,7 +105,7 @@ function AccountsTable({ viewerId, data }: { viewerId: string; data: AccountsDat
             <tbody>
               {matches.slice(0, shown).map((account) => (
                 <tr key={account.id}>
-                  <td>
+                  <td className="is-main">
                     <div className="cr-account">
                       <ReviewAvatar id={account.id} photo={account.photo} />
                       <div>
@@ -142,7 +142,7 @@ function AccountsTable({ viewerId, data }: { viewerId: string; data: AccountsDat
 
 export function ControlRoomAccounts({ viewerId, data }: { viewerId: string; data: SectionData<AccountsData> }) {
   return (
-    <SectionPanel id="cr-accounts-title" title="crAccountsTitle" desc="crAccountsDesc">
+    <SectionPanel page id="cr-accounts-title" title="crAccountsTitle" desc="crAccountsDesc">
       <SectionGate data={data}>{(accounts) => <AccountsTable viewerId={viewerId} data={accounts} />}</SectionGate>
     </SectionPanel>
   );

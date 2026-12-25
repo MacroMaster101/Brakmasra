@@ -5,6 +5,7 @@ import type { DiscountKind, ProductStatus } from "@/lib/store-admin-validation";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/orders";
 import { readAll } from "@/lib/read-all";
 import { byStorePosition, PRODUCT_SELECT } from "@/lib/store";
+import { compareOptions } from "@/lib/product-options";
 import { isAllowedProductImage } from "@/lib/store-mapping";
 import { getSupabaseServerClient } from "@/lib/supabase";
 
@@ -140,7 +141,7 @@ function adminProduct(row: Row): AdminProduct {
       color: text(variant.color),
       inventory: num(variant.inventory),
       active: variant.active !== false,
-    })),
+    })).sort(compareOptions),
     images: images
       .map((image) => ({ id: text(image.id), url: text(image.url), altText: text(image.alt_text), position: num(image.position) }))
       .filter((image) => isAllowedProductImage(image.url, process.env.SUPABASE_URL))

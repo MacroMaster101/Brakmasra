@@ -1,4 +1,5 @@
 import { alternatePrices, salePriceMinor } from "@/lib/product-pricing";
+import { compareOptions, optionKey } from "@/lib/product-options";
 import { teeGallery, type Product, type ProductCategory } from "@/data/products";
 
 // Turns database rows into the storefront's Product shape. Pure, so it is tested
@@ -89,7 +90,7 @@ function teePhotos(slug: string, images: string[]): string[] {
 }
 
 export function productFromRow(row: ProductRow, supabaseUrl: string | undefined): Product {
-  const variants = (row.product_variants ?? []).filter((variant) => variant.active !== false);
+  const variants = (row.product_variants ?? []).filter((variant) => variant.active !== false).sort(compareOptions);
   const images = [...(row.product_images ?? [])]
     .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
     .map((image) => image.url)
@@ -113,6 +114,7 @@ export function productFromRow(row: ProductRow, supabaseUrl: string | undefined)
     fabric: row.fabric ?? "",
     care: strings(row.care),
     stock: variants.reduce((total, variant) => total + Math.max(0, variant.inventory ?? 0), 0),
+    variantStock: Object.fromEntries(variants.map((variant) => [optionKey(variant.size ?? "", variant.color ?? ""), Math.max(0, variant.inventory ?? 0)])),
     category: row.category === "Apparel" || row.category === "Headwear" ? (row.category as ProductCategory) : undefined,
     badge: price < row.price_minor ? "SALE" : badge,
     preview: row.coming_soon === true,

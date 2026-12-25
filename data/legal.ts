@@ -328,7 +328,7 @@ const termsEn: LegalDocument = {
       ],
     },
     {
-      id: "content",
+      id: "our-content",
       title: "Our content",
       blocks: [
         { type: "p", text: "The BRAKMASRA name, logo, artwork, photography, and videos belong to BRAKMASRA. You may view and share links to them for personal, non-commercial purposes, but you may not copy, sell, or reuse them in products without our written permission." },
@@ -427,7 +427,7 @@ const termsSi: LegalDocument = {
       ],
     },
     {
-      id: "content",
+      id: "our-content",
       title: "අපගේ අන්තර්ගතය",
       blocks: [
         { type: "p", text: "BRAKMASRA නාමය, ලාංඡනය, කලා නිර්මාණ, ඡායාරූප සහ වීඩියෝ BRAKMASRA සතු වේ. පුද්ගලික, වාණිජ නොවන අරමුණු සඳහා ඒවා නැරඹීමට සහ ඒවායේ සබැඳි බෙදා ගැනීමට ඔබට හැකි නමුත්, අපගේ ලිඛිත අවසරයකින් තොරව ඒවා පිටපත් කිරීම, විකිණීම හෝ භාණ්ඩවල නැවත භාවිත කිරීම නොකළ යුතුය." },

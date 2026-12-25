@@ -3,7 +3,7 @@ import { site } from "@/data/site";
 import { journalPosts } from "@/data/journal";
 import { legalDocuments } from "@/data/legal";
 import { products } from "@/data/products";
-import { RETURN_DAYS } from "@/data/store-policy";
+import { DELIVERY_DAYS, RETURN_DAYS } from "@/data/store-policy";
 import { translations } from "@/lib/i18n";
 import { articleJsonLd, breadcrumbJsonLd, defaultTitle, homeJsonLd, pageMetadata, productJsonLd } from "@/lib/seo";
 
@@ -98,14 +98,23 @@ describe("productJsonLd", () => {
   });
 });
 
-describe("return rule", () => {
-  it("is the same for search engines, the terms and the home page, in both languages", () => {
+describe("store rules", () => {
+  it("give one return rule to search engines, the terms, the home page and product pages, in both languages", () => {
     const policy = { applicableCountry: "LK", merchantReturnDays: RETURN_DAYS };
     expect(productJsonLd(products[0], null).offers.hasMerchantReturnPolicy).toMatchObject(policy);
     expect(homeJsonLd([])["@graph"][0]).toMatchObject({ hasMerchantReturnPolicy: policy });
     for (const [lang, words] of [["en", `within ${RETURN_DAYS} days`], ["si", `දින ${RETURN_DAYS}ක් ඇතුළත`]] as const) {
       expect(JSON.stringify(legalDocuments.terms[lang].sections)).toContain(words);
       expect(translations[lang].storeReturnsDesc).toContain(words);
+      expect(translations[lang].productDeliveryInfo).toContain(words);
+    }
+  });
+
+  it("give one delivery time on the terms and product pages, in both languages", () => {
+    const { min, max } = DELIVERY_DAYS;
+    for (const [lang, words] of [["en", `${min} to ${max} days`], ["si", `දින ${min}ත් ${max}ත් අතර`]] as const) {
+      expect(JSON.stringify(legalDocuments.terms[lang].sections)).toContain(words);
+      expect(translations[lang].productDeliveryInfo).toContain(words);
     }
   });
 });

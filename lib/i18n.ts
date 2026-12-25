@@ -1,4 +1,4 @@
-import { RETURN_DAYS } from "@/data/store-policy";
+import { DELIVERY_DAYS, RETURN_DAYS } from "@/data/store-policy";
 
 export type Language = "en" | "si";
 
@@ -814,7 +814,7 @@ const en = {
   productDescriptionTab: "Description",
   productCareTab: "Material & care",
   productDeliveryTab: "Delivery & returns",
-  productDeliveryInfo: "Contact us about delivery and returns before you confirm an order. We are happy to answer questions about an order you have already sent.",
+  productDeliveryInfo: `Delivery in Sri Lanka usually takes ${DELIVERY_DAYS.min} to ${DELIVERY_DAYS.max} days after we confirm your order. We tell you the cost before you confirm. You can return an unworn item within ${RETURN_DAYS} days of receiving it. Contact us first to agree how to send it back and who pays the courier.`,
   productRelated: "More from the collection",
   reviewsTitle: "Reviews",
   reviewCount: (count: number) => `${count} ${count === 1 ? "review" : "reviews"}`,
@@ -1973,7 +1973,7 @@ const si: TranslationDictionary = {
   productDescriptionTab: "විස්තරය",
   productCareTab: "රෙදි සහ නඩත්තුව",
   productDeliveryTab: "බෙදාහැරීම සහ ආපසු භාරදීම",
-  productDeliveryInfo: "ඇණවුමක් තහවුරු කිරීමට පෙර බෙදාහැරීම සහ ආපසු භාරදීම් ගැන අපෙන් අසන්න. ඔබ දැනටමත් එවූ ඇණවුමක් පිළිබඳ ප්‍රශ්නවලටද අපි පිළිතුරු දෙමු.",
+  productDeliveryInfo: `ශ්‍රී ලංකාව තුළ බෙදාහැරීමට සාමාන්‍යයෙන් ඔබගේ ඇණවුම තහවුරු කිරීමෙන් පසු දින ${DELIVERY_DAYS.min}ත් ${DELIVERY_DAYS.max}ත් අතර කාලයක් ගතවේ. ඔබ තහවුරු කිරීමට පෙර ගාස්තුව අපි දන්වමු. නොපැළඳි භාණ්ඩයක් ලැබී දින ${RETURN_DAYS}ක් ඇතුළත ඔබට එය ආපසු භාරදිය හැක. එවන ආකාරය සහ කුරියර් ගාස්තුව ගෙවන්නේ කවුදැයි එකඟ වීමට පළමුව අප අමතන්න.`,
   productRelated: "එකතුවෙන් තවත් නිර්මාණ",
   reviewsTitle: "සමාලෝචන",
   reviewCount: (count: number) => `සමාලෝචන ${count}`,

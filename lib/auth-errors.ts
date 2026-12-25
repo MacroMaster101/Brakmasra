@@ -20,10 +20,18 @@ export function isServiceOutage(error: unknown) {
 /**
  * The request never got an answer from Supabase (network, DNS, connection
  * refused). This is the only failure that says nothing about the account.
- * Sign-up and password reset must not report 5xx responses: Supabase sends
- * email for only one kind of address (new sign-ups, existing members for
- * reset), so a failing mailer's 5xx would reveal whether an account exists.
+ * Password reset must not report 5xx responses: Supabase emails only existing
+ * members, so a failing mailer's 5xx would reveal whether an account exists.
  */
 export function isSupabaseUnreachable(error: unknown) {
   return isAuthRetryableFetchError(error) && statusOf(error) === 0;
+}
+
+/**
+ * Supabase turned the request away for coming too often, before looking at the
+ * account. The email limit is left out: only an address that would get an email
+ * reaches it, so reporting it on password reset would reveal an account.
+ */
+export function isRequestLimited(error: unknown) {
+  return statusOf(error) === 429 && (error as { code?: unknown }).code !== "over_email_send_rate_limit";
 }

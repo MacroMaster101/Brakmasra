@@ -69,11 +69,17 @@ describe("email templates", () => {
   // an account whose password somebody else chose.
   it.each(["recovery", "confirmation", "magic_link"])("sends %s as a code matching the code form, never a link", (name) => {
     const html = sections.find((section) => section.name === name)!.html;
-    expect(html).toContain("{{ .Token }}");
-    // A plain sentence and the subject let mail apps and notifications show the code.
-    expect(html).toMatch(/Your BRAKMASRA [a-z -]+ code is \{\{ \.Token \}\}\./);
-    expect(config).toMatch(new RegExp(`\\[auth\\.email\\.template\\.${name}\\]\\s+subject = "\\{\\{ \\.Token \\}\\} is your BRAKMASRA [a-z -]+ code"`));
+    // Once only, right after words that name it, so mail apps can tell which number is the code.
+    expect(html.match(/\{\{ \.Token \}\}/g)).toHaveLength(1);
+    expect(html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).toMatch(/Your BRAKMASRA [a-z -]+ code \{\{ \.Token \}\}/);
     expect(html).not.toMatch(/TokenHash|RedirectTo|ConfirmationURL|\/auth\/confirm/);
     expect(config).toMatch(new RegExp(`\\[auth\\.email\\][^[]*otp_length = ${RESET_CODE_LENGTH}\\b`));
+  });
+
+  // Subjects show on lock screens and in the inbox list.
+  it("never puts a code in a subject", () => {
+    const subjects = [...config.matchAll(/^subject = "(.*)"$/gm)].map(([, subject]) => subject);
+    expect(subjects).toHaveLength(sections.length);
+    for (const subject of subjects) expect(subject).not.toContain("{{");
   });
 });

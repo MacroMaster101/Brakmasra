@@ -22,4 +22,10 @@ describe("emails the site sends itself", () => {
     expect(html).not.toContain("<script>");
     expect(html).not.toContain('<img src="x">');
   });
+
+  it("show the code the same way as the Supabase emails", () => {
+    const box = (html: string) => /<td class="em-box".*?<\/td>/.exec(squash(html))![0];
+    const sent = emailHtml({ ...content, code: { label: "Your BRAKMASRA verification code", value: "{{ .Token }}" } });
+    expect(box(sent)).toBe(box(template));
+  });
 });

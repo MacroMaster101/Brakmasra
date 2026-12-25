@@ -1066,9 +1066,6 @@ html[lang="si"] .phone-field-optional { font-weight: 400; line-height: 1.45; }
 .code-input input { height: 58px; padding: 0; text-align: center; background: #100f0f; color: var(--text); font: 700 1.5rem/1 var(--mono); caret-color: var(--accent-bright); }
 .code-input input:focus { background: #171515; }
 .code-input:disabled input { opacity: .6; }
-.code-paste { display: inline-flex; align-items: center; gap: .45rem; margin-top: .8rem; padding: .4rem .85rem; border: 1px solid rgba(241, 240, 236, .16); border-radius: 999px; background: rgba(241, 240, 236, .05); color: var(--text); font-family: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; transition: border-color .2s, background .2s; }
-.code-paste:hover { border-color: rgba(241, 240, 236, .4); background: rgba(241, 240, 236, .1); }
-.code-paste svg { width: 15px; height: 15px; color: var(--accent-bright); }
 .reset-code-actions { display: grid; justify-items: center; gap: .6rem; margin-top: 1rem; padding-top: 1.1rem; border-top: 1px solid rgba(241, 240, 236, .1); }
 .auth-resend-button { min-height: 42px; padding: .55rem 1.15rem; border: 1px solid rgba(223, 52, 64, .55); border-radius: 999px; background: rgba(101, 8, 13, .18); color: var(--text); font-family: inherit; font-size: .84rem; font-weight: 700; line-height: 1.3; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
 .auth-resend-button:hover:not(:disabled) { border-color: var(--accent-bright); background: rgba(223, 52, 64, .28); }
@@ -1134,7 +1131,6 @@ html[lang="si"] .code-input legend { font-size: .8rem; font-weight: 600; letter-
 .account-code-step > p strong { color: var(--text); overflow-wrap: anywhere; }
 .account-code-step .code-input legend { text-align: start; }
 .account-code-step .code-input > div { justify-content: start; }
-.account-code-step .code-paste { margin-top: .7rem; }
 .account-cancel { color: var(--text-secondary); }
 
 

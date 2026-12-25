@@ -22,6 +22,10 @@ describe("legal pages", () => {
     }
   });
 
+  it.each(["en", "si"] as const)("describes providers in the %s policy without naming the companies behind them", (language) => {
+    expect(JSON.stringify(legalDocuments.privacy[language])).not.toMatch(/supabase|vercel|resend|cloudflare|gmail inbox|stripe/i);
+  });
+
   it.each(documents)("links the %s page only to site pages and the support inbox", (_id, byLanguage) => {
     for (const language of [byLanguage.en, byLanguage.si]) {
       const text = language.sections.flatMap((section) => allText(section.blocks)).join("\n");

@@ -3,7 +3,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 
 import { getAuthEnvironment } from "@/lib/auth";
-import { isServiceOutage } from "@/lib/auth-errors";
+import { isRequestLimited, isServiceOutage } from "@/lib/auth-errors";
 
 /** Checks the current password on a throwaway client so the member's cookie session is untouched. */
 export async function verifyCurrentPassword(email: string, password: string): Promise<"ok" | "wrong" | "outage"> {
@@ -13,7 +13,7 @@ export async function verifyCurrentPassword(email: string, password: string): Pr
   });
 
   const { data, error } = await verifier.auth.signInWithPassword({ email, password });
-  if (error) return isServiceOutage(error) ? "outage" : "wrong";
+  if (error) return isServiceOutage(error) || isRequestLimited(error) ? "outage" : "wrong";
 
   if (data.session) {
     try {

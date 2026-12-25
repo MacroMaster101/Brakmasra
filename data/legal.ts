@@ -66,7 +66,7 @@ const privacyEn: LegalDocument = {
       title: "Google sign-in",
       blocks: [
         { type: "p", text: "When you sign in with Google, we request only your basic profile (name and profile picture) and your email address. We use this information solely to create your BRAKMASRA account and sign you in, and to show your name and photo with a review if you choose to. We do not request access to your Gmail, contacts, files, or any other Google data." },
-        { type: "p", text: "BRAKMASRA's use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. We do not transfer this information to others except the service providers listed below that run the site, and we never use it for advertising." },
+        { type: "p", text: "BRAKMASRA's use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. We do not transfer this information to others except the service providers described below that run the site, and we never use it for advertising." },
       ],
     },
     {
@@ -75,10 +75,10 @@ const privacyEn: LegalDocument = {
       blocks: [
         { type: "p", text: "We use a small number of trusted providers to run the site. They process data on our behalf, under their own security and privacy commitments:" },
         { type: "list", items: [
-          "Supabase: database and account sign-in.",
-          "Vercel: website hosting, plus anonymous traffic and performance statistics that do not use cookies.",
-          "Google: optional sign-in with your Google account, and the Gmail inbox where we read support email.",
-          "Cloudflare and Resend: delivering email to and from our support address.",
+          "Database and account service: stores the information described above and handles sign-in.",
+          "Website hosting: runs the site and gives us anonymous traffic and performance statistics that do not use cookies.",
+          "Email services: deliver and store email to and from our support address, and send account emails such as security codes.",
+          "Google: optional sign-in with your Google account.",
         ] },
         { type: "p", text: "Order chats take place on WhatsApp, which handles your messages under its own terms and privacy policy." },
         { type: "p", text: "These providers may process data on servers outside Sri Lanka." },
@@ -91,7 +91,8 @@ const privacyEn: LegalDocument = {
         { type: "list", items: [
           "Sign-in cookies: keep you signed in to your account. The site cannot offer accounts without them.",
           "Language cookie: remembers whether you chose English or Sinhala.",
-          "Local storage: keeps the items in your cart on your own device.",
+          "Currency cookie: remembers the currency you chose to see prices in.",
+          "Local storage: keeps your cart, wishlist, recent searches, and your theme and music choices on your own device. Until you choose a light or dark theme, the site follows your device's setting.",
         ] },
         { type: "p", text: "We do not use advertising or cross-site tracking cookies." },
       ],
@@ -207,10 +208,10 @@ const privacySi: LegalDocument = {
       blocks: [
         { type: "p", text: "වෙබ් අඩවිය ක්‍රියාත්මක කිරීමට අපි විශ්වාසදායක සේවා සපයන්නන් කිහිපදෙනෙකු භාවිත කරමු. ඔවුන් තමන්ගේම ආරක්ෂණ සහ රහස්‍යතා ප්‍රතිපත්ති යටතේ අප වෙනුවෙන් දත්ත සකසති:" },
         { type: "list", items: [
-          "Supabase: දත්ත ගබඩාව සහ ගිණුම් පිවිසීම.",
-          "Vercel: වෙබ් අඩවි සත්කාරය, සහ කුකී භාවිත නොකරන නිර්නාමික ගමනාගමන හා ක්‍රියාකාරිත්ව සංඛ්‍යාලේඛන.",
-          "Google: ඔබගේ Google ගිණුම සමඟ විකල්ප පිවිසීම, සහ අපි සහාය ඊමේල් කියවන Gmail එන ලිපි පෙට්ටිය.",
-          "Cloudflare සහ Resend: අපගේ සහාය ලිපිනයට ලැබෙන සහ එයින් යවන ඊමේල් බෙදා හැරීම.",
+          "දත්ත ගබඩා සහ ගිණුම් සේවාව: ඉහත විස්තර කළ තොරතුරු ගබඩා කර ගිණුම් පිවිසීම හසුරුවයි.",
+          "වෙබ් අඩවි සත්කාරය: වෙබ් අඩවිය ක්‍රියාත්මක කරන අතර කුකී භාවිත නොකරන නිර්නාමික ගමනාගමන හා ක්‍රියාකාරිත්ව සංඛ්‍යාලේඛන අපට ලබා දෙයි.",
+          "ඊමේල් සේවා: අපගේ සහාය ලිපිනයට ලැබෙන සහ එයින් යවන ඊමේල් බෙදා හැර ගබඩා කරන අතර, ආරක්ෂක කේත වැනි ගිණුම් ඊමේල් යවයි.",
+          "Google: ඔබගේ Google ගිණුම සමඟ විකල්ප පිවිසීම.",
         ] },
         { type: "p", text: "ඇණවුම් කතාබහ සිදුවන්නේ WhatsApp හරහා වන අතර, එය ඔබගේ පණිවිඩ හසුරුවන්නේ එහිම නියම සහ රහස්‍යතා ප්‍රතිපත්තිය යටතේය." },
         { type: "p", text: "මෙම සේවා සපයන්නන් ශ්‍රී ලංකාවෙන් පිටත පිහිටි සේවාදායකවල දත්ත සැකසිය හැක." },
@@ -223,7 +224,8 @@ const privacySi: LegalDocument = {
         { type: "list", items: [
           "පිවිසුම් කුකී: ඔබව ඔබගේ ගිණුමට පිවිසී සිටින තත්ත්වයේ තබයි. මේවා නොමැතිව වෙබ් අඩවියට ගිණුම් ලබා දිය නොහැක.",
           "භාෂා කුකිය: ඔබ ඉංග්‍රීසි හෝ සිංහල තෝරා ගත්තේද යන්න මතක තබා ගනී.",
-          "දේශීය ගබඩාව: ඔබගේ කරත්තයේ ඇති භාණ්ඩ ඔබගේම උපාංගයේ තබා ගනී.",
+          "මුදල් ඒකක කුකිය: මිල පෙන්වීමට ඔබ තෝරා ගත් මුදල් ඒකකය මතක තබා ගනී.",
+          "දේශීය ගබඩාව: ඔබගේ කරත්තය, පැතුම් ලැයිස්තුව, මෑත සෙවුම් සහ ඔබ තෝරා ගත් තේමාව හා සංගීත තේරීම ඔබගේම උපාංගයේ තබා ගනී. ඔබ ආලෝක හෝ අඳුරු තේමාවක් තෝරන තුරු වෙබ් අඩවිය ඔබගේ උපාංගයේ සැකසුම අනුගමනය කරයි.",
         ] },
         { type: "p", text: "අපි වෙළඳ දැන්වීම් හෝ වෙබ් අඩවි අතර ලුහුබැඳීමේ කුකී භාවිත නොකරමු." },
       ],
